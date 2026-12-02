@@ -1,9 +1,13 @@
 import { render, screen } from '@testing-library/react';
-import PrivacyPage from '../page';
+import PrivacyPage, { metadata } from '../page';
+import { metadata as metadataDoLayout } from '../../layout';
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('next/image', () => ({
   default: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
+}));
+vi.mock('next/font/google', () => ({
+  Poppins: () => ({ variable: 'font-poppins' }),
 }));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/privacidade',
@@ -127,5 +131,26 @@ describe('Política de Privacidade — texto aprovado por inteiro', () => {
     const { container } = render(<PrivacyPage />);
     expect(container.querySelectorAll('ins').length).toBe(0);
     expect(container.innerHTML).not.toMatch(/adsbygoogle|googlesyndication|ca-pub-/);
+  });
+});
+
+describe('Política de Privacidade — título e descrição da página', () => {
+  const modelo = (metadataDoLayout.title as { template: string }).template;
+  const titulo = metadata.title as string;
+  const compor = (t: string) => modelo.replace('%s', t);
+
+  it('compõe o título da aba com o modelo do layout raiz', () => {
+    expect(typeof metadata.title).toBe('string');
+    expect(compor(titulo)).toBe('Política de Privacidade | Unum People Tools');
+  });
+
+  it('diz Unum People uma única vez no título composto', () => {
+    const composto = compor(titulo);
+    expect(composto.match(/Unum People/g)).toHaveLength(1);
+    expect(composto).not.toBe('Política de Privacidade | Unum People | Unum People Tools');
+  });
+
+  it('mantém a descrição da LGPD', () => {
+    expect(metadata.description).toBe('Transparência e proteção de dados de acordo com a LGPD.');
   });
 });

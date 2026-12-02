@@ -4,7 +4,7 @@ import { Footer } from '../../components/Footer';
 import { ShieldCheck, Lock, Eye, FileText, BarChart3 } from 'lucide-react';
 
 export const metadata = {
-  title: 'Política de Privacidade | Unum People',
+  title: 'Política de Privacidade',
   description: 'Transparência e proteção de dados de acordo com a LGPD.',
 };
 
