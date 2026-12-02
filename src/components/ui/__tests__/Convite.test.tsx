@@ -66,9 +66,19 @@ describe('Convite', () => {
   it('sem onClick o botão do meio não lança erro e o link mantém o href', () => {
     render(<Convite texto="Vai anunciar?" link="Faça uma página →" href="https://unumpeople.app/" />);
     const link = screen.getByRole('link', { name: 'Faça uma página →' });
-    expect(() =>
-      fireEvent(link, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 })),
-    ).not.toThrow();
+    // React não deixa o erro de um handler sair do dispatchEvent: ele chega ao window como evento `error`.
+    const erros: unknown[] = [];
+    const registrar = (e: ErrorEvent) => {
+      e.preventDefault();
+      erros.push(e.error);
+    };
+    window.addEventListener('error', registrar);
+    try {
+      fireEvent(link, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }));
+    } finally {
+      window.removeEventListener('error', registrar);
+    }
+    expect(erros).toEqual([]);
     expect(link).toHaveAttribute('href', 'https://unumpeople.app/');
   });
 
