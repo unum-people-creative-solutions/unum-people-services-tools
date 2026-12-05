@@ -88,6 +88,16 @@ describe('Vale a pena anunciar? — medição de uso', () => {
     expect(enviados(sendBeacon).filter((x) => x.e === 'convite')).toEqual([{ f: FERRAMENTA, e: 'convite' }]);
   });
 
+  it('marca "convite" uma vez só quando o clique do meio vem antes do esquerdo', () => {
+    montar();
+    const link = screen.getByRole('link', { name: 'Mande os cliques para uma página com o seu WhatsApp →' });
+    link.addEventListener('click', (e) => e.preventDefault());
+    fireEvent(link, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }));
+    expect(enviados(sendBeacon).filter((x) => x.e === 'convite')).toHaveLength(1);
+    fireEvent.click(link);
+    expect(enviados(sendBeacon).filter((x) => x.e === 'convite')).toEqual([{ f: FERRAMENTA, e: 'convite' }]);
+  });
+
   it('marca "guia" ao abrir "Como funciona esta conta", uma vez só, e não ao abrir a conta passo a passo', () => {
     montar();
     preencherOrcamento();
