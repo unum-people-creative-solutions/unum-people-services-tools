@@ -39,7 +39,7 @@ describe('Política de Privacidade', () => {
     render(<PrivacyPage />);
     const texto = textoDaPagina();
     expect(texto).toContain(
-      'As ferramentas da Unum People funcionam no seu navegador. O que você digita fica guardado neste aparelho e não é enviado para nós.',
+      'As ferramentas da Unum People funcionam no seu navegador. O que você digita nas ferramentas fica guardado neste aparelho e não é enviado para nós.',
     );
     expect(texto).toContain('Este site não tem anúncios e não usa cookies de rastreamento.');
     expect(texto).toContain('Para você não perder o que já preencheu, algumas ferramentas guardam os dados no próprio navegador:');
@@ -64,7 +64,7 @@ describe('Política de Privacidade', () => {
       'Não usamos esses registros para identificar você nem para publicidade.',
     );
     expect(texto).toContain('Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir informação, correção ou exclusão de dados pessoais.');
-    expect(texto).toContain('quase sempre basta limpar os dados do navegador');
+    expect(texto).toContain('para os dados delas basta limpar os dados do navegador');
   });
 
   it('conta o uso sem saber quem usou (R-MU-5)', () => {
@@ -72,7 +72,7 @@ describe('Política de Privacidade', () => {
     const texto = textoDaPagina();
     expect(texto).toContain('Contamos só quantas vezes as ferramentas são usadas, sem saber quem usou.');
     expect(texto).toContain(
-      'Para saber se as ferramentas ajudam, contamos quantas vezes cada uma é aberta, usada até o resultado, quantas vezes alguém baixa, compartilha ou imprime um QR code, copia ou testa um link do WhatsApp e quantas vezes alguém clica nos links para a Unum People. É só uma soma por dia: não guardamos quem foi, nem o seu endereço IP, nem o que você digitou, e não usamos cookies.',
+      'Para saber se as ferramentas ajudam, contamos quantas vezes cada uma é aberta, usada até o resultado, quantas vezes alguém baixa, compartilha ou imprime um QR code, copia ou testa um link do WhatsApp e quantas vezes alguém clica nos links para a Unum People. É só uma soma por dia: não guardamos quem foi, nem o seu endereço IP, nem o que você digitou nas ferramentas, e não usamos cookies.',
     );
   });
 
@@ -100,7 +100,7 @@ const TEXTO_APROVADO = [
   'Política de Privacidade',
   'Última atualização: 25 de novembro de 2026',
   'Em poucas palavras',
-  'As ferramentas da Unum People funcionam no seu navegador. O que você digita fica guardado neste aparelho e não é enviado para nós. Este site não tem anúncios e não usa cookies de rastreamento. Contamos só quantas vezes as ferramentas são usadas, sem saber quem usou.',
+  'As ferramentas da Unum People funcionam no seu navegador. O que você digita nas ferramentas fica guardado neste aparelho e não é enviado para nós. Se você criar uma conta, o seu nome e o seu e-mail vão para a Unum People. Este site não tem anúncios e não usa cookies de rastreamento. Contamos só quantas vezes as ferramentas são usadas, sem saber quem usou.',
   'O que fica guardado no seu aparelho',
   'Para você não perder o que já preencheu, algumas ferramentas guardam os dados no próprio navegador:',
   'os serviços que você cadastra em "Quais serviços compensam";',
@@ -110,12 +110,13 @@ const TEXTO_APROVADO = [
   'A calculadora de anúncios não guarda nada: ao fechar a página, os números somem.',
   'Esses dados ficam só neste aparelho e neste navegador. Para apagar, limpe os dados de navegação do seu navegador.',
   'Se você criar uma conta ou entrar, o login usa a conta da Unum People, a mesma dos outros produtos. O Tools guarda neste aparelho só o seu e-mail, o token do login e a conta escolhida. O botão "Sair" apaga esses dados do aparelho.',
+  'Para criar a conta, a página de cadastro envia à Unum People o seu nome, o seu e-mail e o aceite dos termos de uso. Ela também carrega o Turnstile, da Cloudflare, que confere o navegador para saber que você não é um robô.',
   'O que contamos',
-  'Para saber se as ferramentas ajudam, contamos quantas vezes cada uma é aberta, usada até o resultado, quantas vezes alguém baixa, compartilha ou imprime um QR code, copia ou testa um link do WhatsApp e quantas vezes alguém clica nos links para a Unum People. É só uma soma por dia: não guardamos quem foi, nem o seu endereço IP, nem o que você digitou, e não usamos cookies.',
+  'Para saber se as ferramentas ajudam, contamos quantas vezes cada uma é aberta, usada até o resultado, quantas vezes alguém baixa, compartilha ou imprime um QR code, copia ou testa um link do WhatsApp e quantas vezes alguém clica nos links para a Unum People. É só uma soma por dia: não guardamos quem foi, nem o seu endereço IP, nem o que você digitou nas ferramentas, e não usamos cookies.',
   'O que a hospedagem registra',
   'Como qualquer site, a empresa que hospeda estas páginas (Netlify) registra dados técnicos de acesso, como endereço IP, navegador e página visitada, para manter o site no ar e seguro. Não usamos esses registros para identificar você nem para publicidade.',
   'Seus direitos',
-  'Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir informação, correção ou exclusão de dados pessoais. Como as ferramentas não enviam o que você digita, quase sempre basta limpar os dados do navegador. Para qualquer dúvida, escreva para contato@unumpeople.com.br.',
+  'Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir informação, correção ou exclusão de dados pessoais. Como as ferramentas não enviam o que você digita, para os dados delas basta limpar os dados do navegador. Para o nome e o e-mail da sua conta, ou para qualquer dúvida, escreva para contato@unumpeople.com.br.',
 ];
 
 describe('Política de Privacidade — texto aprovado por inteiro', () => {
@@ -150,6 +151,31 @@ describe('Política de Privacidade', () => {
   it('diz que Sair apaga esses dados', () => {
     render(<PrivacyPage />);
     expect(textoDaPagina()).toMatch(/"Sair" apaga esses dados/);
+  });
+
+  it('diz que o cadastro envia nome, e-mail e aceite à Unum People e usa o Turnstile da Cloudflare', () => {
+    render(<PrivacyPage />);
+    const texto = textoDaPagina();
+    expect(texto).toContain('Se você criar uma conta, o seu nome e o seu e-mail vão para a Unum People.');
+    expect(texto).toContain(
+      'a página de cadastro envia à Unum People o seu nome, o seu e-mail e o aceite dos termos de uso',
+    );
+    expect(texto).toMatch(/Turnstile, da Cloudflare/);
+  });
+
+  it('as frases de que nada é enviado valem só para as ferramentas', () => {
+    render(<PrivacyPage />);
+    const texto = textoDaPagina();
+    expect(texto).toContain('O que você digita nas ferramentas fica guardado neste aparelho e não é enviado para nós.');
+    expect(texto).toContain('nem o que você digitou nas ferramentas, e não usamos cookies.');
+    expect(texto).toContain('Como as ferramentas não enviam o que você digita, para os dados delas basta limpar');
+    for (const absoluta of [
+      'O que você digita fica guardado neste aparelho',
+      'nem o que você digitou, e',
+      'quase sempre basta limpar',
+    ]) {
+      expect(texto).not.toContain(absoluta);
+    }
   });
 });
 
