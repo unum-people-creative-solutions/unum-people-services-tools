@@ -18,9 +18,19 @@ export function origemDoRetorno(origem: string | null): string {
   return origem;
 }
 
-function paginaAtual(): string {
+/**
+ * Guarda a página de onde a pessoa vai entrar, para o retorno do login voltar a ela. O "Entrar" do cabeçalho a
+ * guarda antes de abrir `/entrar`. Nas páginas do próprio login (`/entrar`, `/criar-conta`, `/auth/callback`)
+ * mantém a origem que já veio, e `/` quando não veio nenhuma: voltar à página do próprio login não leva a lugar
+ * nenhum.
+ */
+export function guardarOrigem(): void {
   const { pathname, search } = window.location;
-  return PAGINAS_DO_LOGIN.includes(pathname) ? '/' : `${pathname}${search}`;
+  if (PAGINAS_DO_LOGIN.includes(pathname)) {
+    if (sessionStorage.getItem(CHAVE_ORIGEM) === null) sessionStorage.setItem(CHAVE_ORIGEM, '/');
+    return;
+  }
+  sessionStorage.setItem(CHAVE_ORIGEM, `${pathname}${search}`);
 }
 
 /** Guarda o verificador, o state e a página de origem, e leva ao login do Cognito. */
@@ -29,7 +39,7 @@ export async function iniciarLogin(): Promise<void> {
   const state = gerarState();
   sessionStorage.setItem(CHAVE_VERIFICADOR, verificador);
   sessionStorage.setItem(CHAVE_STATE, state);
-  sessionStorage.setItem(CHAVE_ORIGEM, paginaAtual());
+  guardarOrigem();
   irPara(urlAutorizacao({ desafio: await desafioS256(verificador), state }));
 }
 

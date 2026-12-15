@@ -6,7 +6,7 @@ import { iniciarLogin } from '@/lib/login';
 vi.mock('next/image', () => ({
   default: () => null,
 }));
-vi.mock('@/lib/login', () => ({ iniciarLogin: vi.fn(), sair: vi.fn() }));
+vi.mock('@/lib/login', () => ({ iniciarLogin: vi.fn(), sair: vi.fn(), guardarOrigem: vi.fn() }));
 
 const principal = () => within(screen.getByRole('main'));
 

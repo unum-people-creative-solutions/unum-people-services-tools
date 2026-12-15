@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { useSessao } from '../hooks/useSessao';
-import { iniciarLogin, sair } from '../lib/login';
+import { guardarOrigem, sair } from '../lib/login';
 
 interface HeaderProps {
   /** Páginas de ferramenta: mostra "Todas as ferramentas" abaixo do cabeçalho. */
@@ -37,15 +37,8 @@ function AcessoDaConta() {
   return (
     <div className="ml-auto flex min-w-0 items-center gap-3">
       {expirada && <span className="text-sm text-ui-muted-on-canvas">Sua sessão terminou. Entre de novo.</span>}
-      {/* Sem JavaScript o link leva a /entrar; com ele, o clique já começa o login a partir desta página. */}
-      <Link
-        href="/entrar"
-        className={botaoDoCabecalho}
-        onClick={(evento) => {
-          evento.preventDefault();
-          void iniciarLogin();
-        }}
-      >
+      {/* Abre /entrar, onde a pessoa escolhe entre entrar e criar a conta; o clique só guarda esta página como origem. */}
+      <Link href="/entrar" className={botaoDoCabecalho} onClick={guardarOrigem}>
         Entrar
       </Link>
     </div>

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { concluirLogin, iniciarLogin, origemDoRetorno, sair } from '../login';
+import { concluirLogin, guardarOrigem, iniciarLogin, origemDoRetorno, sair } from '../login';
 import { irPara } from '../navegar';
 
 vi.mock('../navegar', () => ({ irPara: vi.fn() }));
@@ -84,10 +84,39 @@ describe('iniciarLogin', () => {
 
   it('partindo das páginas do próprio login a origem guardada é /', async () => {
     for (const caminho of ['/entrar', '/criar-conta', '/auth/callback']) {
+      sessionStorage.removeItem('tools-pkce-origem'); // sem origem guardada antes
       window.history.pushState({}, '', caminho);
       await iniciarLogin();
       expect(sessionStorage.getItem('tools-pkce-origem'), caminho).toBe('/');
     }
+  });
+
+  it('partindo das páginas do próprio login com uma origem guardada a mantém no authorize', async () => {
+    for (const caminho of ['/entrar', '/criar-conta', '/auth/callback']) {
+      sessionStorage.clear();
+      window.history.pushState({}, '', '/gerador-qr-code?tipo=pix');
+      guardarOrigem();
+      window.history.pushState({}, '', caminho);
+      vi.mocked(irPara).mockClear();
+
+      await iniciarLogin();
+
+      expect(sessionStorage.getItem('tools-pkce-origem'), caminho).toBe('/gerador-qr-code?tipo=pix');
+      expect(vi.mocked(irPara).mock.calls[0][0], caminho).toMatch(/^https:\/\/auth\.exemplo\.test\/oauth2\/authorize\?/);
+    }
+  });
+});
+
+describe('guardarOrigem', () => {
+  it('guarda a página atual, com a consulta, sem iniciar o login', () => {
+    window.history.pushState({}, '', '/gerador-qr-code?tipo=pix');
+
+    guardarOrigem();
+
+    expect(sessionStorage.getItem('tools-pkce-origem')).toBe('/gerador-qr-code?tipo=pix');
+    expect(sessionStorage.getItem('tools-pkce-verificador')).toBeNull();
+    expect(sessionStorage.getItem('tools-pkce-state')).toBeNull();
+    expect(irPara).not.toHaveBeenCalled();
   });
 });
 
