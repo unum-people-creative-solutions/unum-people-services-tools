@@ -109,6 +109,7 @@ const TEXTO_APROVADO = [
   'os custos e valores do simulador de preço.',
   'A calculadora de anúncios não guarda nada: ao fechar a página, os números somem.',
   'Esses dados ficam só neste aparelho e neste navegador. Para apagar, limpe os dados de navegação do seu navegador.',
+  'Se você criar uma conta ou entrar, o login usa a conta da Unum People, a mesma dos outros produtos. O Tools guarda neste aparelho só o seu e-mail, o token do login e a conta escolhida. O botão "Sair" apaga esses dados do aparelho.',
   'O que contamos',
   'Para saber se as ferramentas ajudam, contamos quantas vezes cada uma é aberta, usada até o resultado, quantas vezes alguém baixa, compartilha ou imprime um QR code, copia ou testa um link do WhatsApp e quantas vezes alguém clica nos links para a Unum People. É só uma soma por dia: não guardamos quem foi, nem o seu endereço IP, nem o que você digitou, e não usamos cookies.',
   'O que a hospedagem registra',
@@ -131,6 +132,24 @@ describe('Política de Privacidade — texto aprovado por inteiro', () => {
     const { container } = render(<PrivacyPage />);
     expect(container.querySelectorAll('ins').length).toBe(0);
     expect(container.innerHTML).not.toMatch(/adsbygoogle|googlesyndication|ca-pub-/);
+  });
+});
+
+describe('Política de Privacidade', () => {
+  it('diz que o login usa a conta da Unum People', () => {
+    render(<PrivacyPage />);
+    expect(textoDaPagina()).toContain('conta da Unum People');
+    expect(textoDaPagina()).toMatch(/login[^.]*conta da Unum People/);
+  });
+
+  it('diz que guarda no aparelho só o e-mail, o token do login e a conta escolhida', () => {
+    render(<PrivacyPage />);
+    expect(textoDaPagina()).toContain('guarda neste aparelho só o seu e-mail, o token do login e a conta escolhida');
+  });
+
+  it('diz que Sair apaga esses dados', () => {
+    render(<PrivacyPage />);
+    expect(textoDaPagina()).toMatch(/"Sair" apaga esses dados/);
   });
 });
 

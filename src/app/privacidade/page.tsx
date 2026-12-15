@@ -55,6 +55,9 @@ export default function PrivacyPage() {
               <p className="text-brand-grey leading-relaxed">
                 Esses dados ficam só neste aparelho e neste navegador. Para apagar, limpe os dados de navegação do seu navegador.
               </p>
+              <p className="text-brand-grey leading-relaxed mt-4">
+                Se você criar uma conta ou entrar, o login usa a conta da Unum People, a mesma dos outros produtos. O Tools guarda neste aparelho só o seu e-mail, o token do login e a conta escolhida. O botão &quot;Sair&quot; apaga esses dados do aparelho.
+              </p>
             </section>
 
             <section className="mb-10">
