@@ -1,6 +1,10 @@
+'use client';
+
 import Image from 'next/image';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
+import { useSessao } from '../hooks/useSessao';
+import { guardarOrigem, sair } from '../lib/login';
 
 interface HeaderProps {
   /** Páginas de ferramenta: mostra "Todas as ferramentas" abaixo do cabeçalho. */
@@ -10,6 +14,35 @@ interface HeaderProps {
    * ou `larga`, para a página que usa a largura inteira do site e precisa alinhar o link ao título.
    */
   larguraDaFerramenta?: 'estreita' | 'larga';
+}
+
+const botaoDoCabecalho =
+  'inline-flex min-h-10 flex-none items-center rounded-full border border-white/40 px-4 text-sm font-medium text-white no-underline hover:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+
+/** A sessão no cabeçalho: o e-mail e "Sair"; sem sessão, "Entrar"; e o aviso quando um 401 a encerrou. */
+function AcessoDaConta() {
+  const { sessao, expirada } = useSessao();
+
+  if (sessao) {
+    return (
+      <div className="ml-auto flex min-w-0 items-center gap-3">
+        {/* Em tela estreita o e-mail tem teto: sem ele, um e-mail de 254 caracteres espreme a marca e a cobre. */}
+        <span className="min-w-0 max-w-36 truncate text-sm text-ui-muted-on-canvas sm:max-w-none">{sessao.email}</span>
+        <button type="button" className={botaoDoCabecalho} onClick={sair}>
+          Sair
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="ml-auto flex min-w-0 items-center gap-3">
+      {expirada && <span className="text-sm text-ui-muted-on-canvas">Sua sessão terminou. Entre de novo.</span>}
+      {/* Abre /entrar, onde a pessoa escolhe entre entrar e criar a conta; o clique só guarda esta página como origem. */}
+      <Link href="/entrar" className={botaoDoCabecalho} onClick={guardarOrigem}>
+        Entrar
+      </Link>
+    </div>
+  );
 }
 
 export function Header({ ferramenta = false, larguraDaFerramenta = 'estreita' }: HeaderProps) {
@@ -31,6 +64,7 @@ export function Header({ ferramenta = false, larguraDaFerramenta = 'estreita' }:
               Unum People <span className="font-normal text-ui-muted-on-canvas">Tools</span>
             </span>
           </Link>
+          <AcessoDaConta />
         </div>
       </header>
       {ferramenta && (

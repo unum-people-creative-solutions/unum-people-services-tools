@@ -31,7 +31,7 @@ export default function PrivacyPage() {
                 <h2 className="text-2xl font-bold m-0 text-brand-blue">Em poucas palavras</h2>
               </div>
               <p className="text-brand-grey leading-relaxed">
-                As ferramentas da Unum People funcionam no seu navegador. O que você digita fica guardado neste aparelho e não é enviado para nós. Este site não tem anúncios e não usa cookies de rastreamento. Contamos só quantas vezes as ferramentas são usadas, sem saber quem usou.
+                As ferramentas da Unum People funcionam no seu navegador. O que você digita nas ferramentas fica guardado neste aparelho e não é enviado para nós. Se você criar uma conta, o seu nome e o seu e-mail vão para a Unum People. Este site não tem anúncios e não usa cookies de rastreamento. Contamos só quantas vezes as ferramentas são usadas, sem saber quem usou.
               </p>
             </section>
 
@@ -55,6 +55,12 @@ export default function PrivacyPage() {
               <p className="text-brand-grey leading-relaxed">
                 Esses dados ficam só neste aparelho e neste navegador. Para apagar, limpe os dados de navegação do seu navegador.
               </p>
+              <p className="text-brand-grey leading-relaxed mt-4">
+                Se você criar uma conta ou entrar, o login usa a conta da Unum People, a mesma dos outros produtos. O Tools guarda neste aparelho só o seu e-mail, o token do login e a conta escolhida. O botão &quot;Sair&quot; apaga esses dados do aparelho.
+              </p>
+              <p className="text-brand-grey leading-relaxed mt-4">
+                Para criar a conta, a página de cadastro envia à Unum People o seu nome, o seu e-mail e o aceite dos termos de uso. Ela também carrega o Turnstile, da Cloudflare, que confere o navegador para saber que você não é um robô.
+              </p>
             </section>
 
             <section className="mb-10">
@@ -63,7 +69,7 @@ export default function PrivacyPage() {
                 <h2 className="text-2xl font-bold m-0 text-brand-blue">O que contamos</h2>
               </div>
               <p className="text-brand-grey leading-relaxed">
-                Para saber se as ferramentas ajudam, contamos quantas vezes cada uma é aberta, usada até o resultado, quantas vezes alguém baixa, compartilha ou imprime um QR code, copia ou testa um link do WhatsApp e quantas vezes alguém clica nos links para a Unum People. É só uma soma por dia: não guardamos quem foi, nem o seu endereço IP, nem o que você digitou, e não usamos cookies.
+                Para saber se as ferramentas ajudam, contamos quantas vezes cada uma é aberta, usada até o resultado, quantas vezes alguém baixa, compartilha ou imprime um QR code, copia ou testa um link do WhatsApp e quantas vezes alguém clica nos links para a Unum People. É só uma soma por dia: não guardamos quem foi, nem o seu endereço IP, nem o que você digitou nas ferramentas, e não usamos cookies.
               </p>
             </section>
 
@@ -83,7 +89,7 @@ export default function PrivacyPage() {
                 <h2 className="text-2xl font-bold m-0 text-brand-blue">Seus direitos</h2>
               </div>
               <p className="text-brand-grey leading-relaxed">
-                Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir informação, correção ou exclusão de dados pessoais. Como as ferramentas não enviam o que você digita, quase sempre basta limpar os dados do navegador. Para qualquer dúvida, escreva para{' '}
+                Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir informação, correção ou exclusão de dados pessoais. Como as ferramentas não enviam o que você digita, para os dados delas basta limpar os dados do navegador. Para o nome e o e-mail da sua conta, ou para qualquer dúvida, escreva para{' '}
                 <a href="mailto:contato@unumpeople.com.br" className="text-brand-blue font-bold hover:underline">contato@unumpeople.com.br</a>.
               </p>
             </section>
