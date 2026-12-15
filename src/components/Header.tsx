@@ -26,7 +26,8 @@ function AcessoDaConta() {
   if (sessao) {
     return (
       <div className="ml-auto flex min-w-0 items-center gap-3">
-        <span className="min-w-0 truncate text-sm text-ui-muted-on-canvas">{sessao.email}</span>
+        {/* Em tela estreita o e-mail tem teto: sem ele, um e-mail de 254 caracteres espreme a marca e a cobre. */}
+        <span className="min-w-0 max-w-36 truncate text-sm text-ui-muted-on-canvas sm:max-w-none">{sessao.email}</span>
         <button type="button" className={botaoDoCabecalho} onClick={sair}>
           Sair
         </button>

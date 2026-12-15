@@ -129,7 +129,8 @@ export function FormularioDeCadastro({ urlDoTermo }: FormularioDeCadastroProps) 
   if (criado !== null) {
     return (
       <div className="flex flex-col items-start gap-4">
-        <p role="status" className="m-0 text-base leading-relaxed text-ui-ink">
+        {/* O e-mail é uma palavra só, de até 254 caracteres: `wrap-anywhere` o quebra dentro dos 360 px. */}
+        <p role="status" className="m-0 text-base leading-relaxed wrap-anywhere text-ui-ink">
           {`Sua conta foi criada. Enviamos a senha provisória para ${criado}.`}
         </p>
         <Botao onClick={iniciarLogin}>Entrar</Botao>
