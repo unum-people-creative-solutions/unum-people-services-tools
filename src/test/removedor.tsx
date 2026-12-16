@@ -35,6 +35,15 @@ export interface Chamada {
   t: number;
 }
 
+export type NivelFalso = 'sem_cadastro' | 'com_cadastro' | 'pagante';
+const LIMITES: Record<NivelFalso, number> = { sem_cadastro: 2, com_cadastro: 6, pagante: 60 };
+
+/** A resposta da cota com `restantes` recortes sobrando no nível. */
+export function cotaDe(restantes: number, nivel: NivelFalso = 'sem_cadastro'): RespostaFalsa {
+  const limite = LIMITES[nivel];
+  return { status: 200, corpo: { nivel, limite, usados: limite - restantes, restantes } };
+}
+
 export const api = {
   chamadas: [] as Chamada[],
   post: { status: 201, corpo: { id: ID, envio_url: ENVIO_URL, envio_expira_em: 300, restantes: 1 } } as
@@ -43,12 +52,18 @@ export const api = {
   put: { status: 200 } as RespostaFalsa | Pendente,
   /** Respostas do `GET` de consulta, na ordem; a última se repete. */
   consultas: [{ status: 200, corpo: { status: 'processando' } }] as Array<RespostaFalsa | Pendente>,
+  /** Respostas do `GET` da cota, na ordem; a última se repete. */
+  cotas: [cotaDe(2)] as Array<RespostaFalsa | Pendente>,
+  /** Resposta do `GET /me/tenants`. */
+  tenants: { status: 200, corpo: [] } as RespostaFalsa | Pendente,
 };
 
 export const posts = () => api.chamadas.filter((c) => c.metodo === 'POST' && /\/recortes$/.test(c.url));
 export const puts = () => api.chamadas.filter((c) => c.metodo === 'PUT');
 export const consultas = () =>
   api.chamadas.filter((c) => c.metodo === 'GET' && /\/recortes\/(?!cota)[^/?]+(\?|$)/.test(c.url));
+export const cotas = () => api.chamadas.filter((c) => c.metodo === 'GET' && /\/recortes\/cota(\?|$)/.test(c.url));
+export const chamadasDoTenants = () => api.chamadas.filter((c) => /\/me\/tenants$/.test(c.url));
 export const chamadasDoRecorte = () => [...posts(), ...puts(), ...consultas()];
 
 function responder(r: RespostaFalsa) {
@@ -82,6 +97,8 @@ export function prepararPagina(): void {
   api.post = { status: 201, corpo: { id: ID, envio_url: ENVIO_URL, envio_expira_em: 300, restantes: 1 } };
   api.put = { status: 200 };
   api.consultas = [{ status: 200, corpo: { status: 'processando' } }];
+  api.cotas = [cotaDe(2)];
+  api.tenants = { status: 200, corpo: [] };
   registrarMascara(MASCARA_B64, mascaraFalsa(1024, 768, () => 255));
 
   vi.stubGlobal(
@@ -93,13 +110,14 @@ export function prepararPagina(): void {
       if (metodo === 'POST' && /\/recortes$/.test(url)) return responder(await api.post);
       if (metodo === 'PUT') return responder(await api.put);
       if (/\/recortes\/cota/.test(url)) {
-        return responder({ status: 200, corpo: { nivel: 'sem_cadastro', limite: 2, usados: 0, restantes: 2 } });
+        const proxima = api.cotas.length > 1 ? api.cotas.shift()! : api.cotas[0];
+        return responder(await proxima);
       }
       if (/\/recortes\//.test(url)) {
         const proxima = api.consultas.length > 1 ? api.consultas.shift()! : api.consultas[0];
         return responder(await proxima);
       }
-      if (/\/me\/tenants$/.test(url)) return responder({ status: 200, corpo: [] });
+      if (/\/me\/tenants$/.test(url)) return responder(await api.tenants);
       return responder({ status: 404, corpo: { error: 'rota_de_teste_desconhecida' } });
     }),
   );

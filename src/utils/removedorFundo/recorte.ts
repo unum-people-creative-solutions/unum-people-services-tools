@@ -40,6 +40,8 @@ export class FalhaDoRecorte extends Error {
     readonly motivo: MotivoDaFalha,
     readonly status?: number,
     readonly erro?: string,
+    /** O corpo JSON da recusa (traz o `nivel` do `429 limite_diario`). */
+    readonly corpo?: unknown,
   ) {
     super(erro ?? motivo);
     this.name = 'FalhaDoRecorte';
@@ -48,12 +50,12 @@ export class FalhaDoRecorte extends Error {
 
 function paraFalha(erro: unknown): FalhaDoRecorte {
   if (erro instanceof FalhaDoRecorte) return erro;
-  if (erro instanceof ApiError) return new FalhaDoRecorte('recusado', erro.status, erro.error);
+  if (erro instanceof ApiError) return new FalhaDoRecorte('recusado', erro.status, erro.error, erro.corpo);
   return new FalhaDoRecorte('rede');
 }
 
 /** Chamada a uma rota pública: sem `Authorization` nem `X-Tenant-ID`, mesmo com sessão guardada. */
-async function chamarPublica<T>(caminho: string, corpo?: unknown): Promise<T> {
+export async function chamarPublica<T>(caminho: string, corpo?: unknown): Promise<T> {
   const resposta = await fetch(urlDaApi(caminho), {
     method: corpo === undefined ? 'GET' : 'POST',
     headers: corpo === undefined ? undefined : { 'Content-Type': 'application/json' },
@@ -62,7 +64,7 @@ async function chamarPublica<T>(caminho: string, corpo?: unknown): Promise<T> {
   if (!resposta.ok) {
     const lido: unknown = await resposta.json().catch(() => null);
     const erro = typeof lido === 'object' && lido !== null ? (lido as { error?: unknown }).error : undefined;
-    throw new ApiError(resposta.status, typeof erro === 'string' ? erro : undefined);
+    throw new ApiError(resposta.status, typeof erro === 'string' ? erro : undefined, lido ?? undefined);
   }
   return (await resposta.json()) as T;
 }

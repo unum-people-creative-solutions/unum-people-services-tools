@@ -6,16 +6,19 @@ export function urlDaApi(caminho: string): string {
   return `${base}${caminho}`;
 }
 
-/** Recusa da API: `status` sempre; o `error` só quando o corpo JSON o traz. */
+/** Recusa da API: `status` sempre; o `error` e o `corpo` só quando o corpo JSON os traz. */
 export class ApiError extends Error {
   status: number;
   error?: string;
+  /** O corpo JSON da recusa, para quem precisa de um campo além do `error` (o `nivel` do `limite_diario`). */
+  corpo?: unknown;
 
-  constructor(status: number, error?: string) {
+  constructor(status: number, error?: string, corpo?: unknown) {
     super(error ?? `Erro ${status}`);
     this.name = 'ApiError';
     this.status = status;
     this.error = error;
+    this.corpo = corpo;
   }
 }
 
@@ -44,7 +47,7 @@ export async function chamarApi<T = unknown>(caminho: string, opcoes: Opcoes = {
   if (!resposta.ok) {
     const corpo: unknown = await resposta.json().catch(() => null);
     const erro = typeof corpo === 'object' && corpo !== null ? (corpo as { error?: unknown }).error : undefined;
-    throw new ApiError(resposta.status, typeof erro === 'string' ? erro : undefined);
+    throw new ApiError(resposta.status, typeof erro === 'string' ? erro : undefined, corpo ?? undefined);
   }
   if (resposta.status === 204) return undefined as T;
   return (await resposta.json()) as T;

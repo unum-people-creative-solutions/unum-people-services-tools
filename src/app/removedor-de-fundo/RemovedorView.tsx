@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import clsx from 'clsx';
 import { Header } from '../../components/Header';
 import { Footer } from '../../components/Footer';
@@ -8,10 +9,15 @@ import { Bloco } from '../../components/ui/Bloco';
 import { Botao } from '../../components/ui/Botao';
 import { type ControleDoTurnstile, Turnstile } from '../../components/Turnstile';
 import { UpLoader } from '../../components/UpLoader';
+import { AvisoDoLimite } from './AvisoDoLimite';
 import { useMedicao } from '../../hooks/useMedicao';
 import { usePreferenciasDoRemovedor } from '../../hooks/usePreferenciasDoRemovedor';
 import { useSessao } from '../../hooks/useSessao';
+import { chamarApi } from '../../lib/api';
+import { gravarSessao } from '../../lib/sessao';
 import { baixarArquivo } from '../../utils/qr/arquivo';
+import { contasDoSeletor, type ContaDoSeletor } from '../../utils/removedorFundo/contas';
+import { consultarCota, textoDoContador, type Cota } from '../../utils/removedorFundo/cota';
 import { formatoDoResultado, nomeDoResultado } from '../../utils/removedorFundo/arquivo';
 import { pintarRecorte, prepararRecorte, type Recorte } from '../../utils/removedorFundo/composicao';
 import {
@@ -23,6 +29,7 @@ import {
   type FotoAberta,
 } from '../../utils/removedorFundo/imagem';
 import { criarRecorte, enviarFoto, esperarRecorte, FalhaDoRecorte } from '../../utils/removedorFundo/recorte';
+import { MENSAGEM_DO_SEM_OBJETO, recusaDoPost, type Recusa } from '../../utils/removedorFundo/recusa';
 import { reduzirFoto } from '../../utils/removedorFundo/reducao';
 import {
   FUNDOS,
@@ -48,6 +55,8 @@ type Fase =
   | { nome: 'escolhendo' }
   | { nome: 'esperando' }
   | { nome: 'pronto'; recorte: Recorte; tipo: TipoDaImagem }
+  | { nome: 'sem_objeto' }
+  | { nome: 'recusado'; recusa: Recusa }
   | { nome: 'falhou' };
 
 /** O xadrez que mostra onde o resultado é transparente. */
@@ -103,6 +112,8 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
   const [cor, setCor] = React.useState(COR_INICIAL);
   const [token, setToken] = React.useState('');
   const [avisoDoRobo, setAvisoDoRobo] = React.useState(false);
+  const [cota, setCota] = React.useState<Cota | null>(null);
+  const [contas, setContas] = React.useState<ContaDoSeletor[]>([]);
 
   const campo = React.useRef<HTMLInputElement>(null);
   const resultado = React.useRef<HTMLCanvasElement>(null);
@@ -112,6 +123,40 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
   const cancelamento = React.useRef<AbortController | null>(null);
   // A URL da prévia em uso, para soltá-la ao trocar de imagem e ao sair.
   const urlDaPrevia = React.useRef<string | null>(null);
+  // Só a resposta do último pedido da cota vale: uma resposta atrasada de outra conta não a troca.
+  const pedidoDaCota = React.useRef(0);
+
+  const temSessao = sessao !== null;
+  const tenantId = sessao?.tenantId;
+
+  // A cota é da API: a página só mostra o que ela responde. Cota que falha: sem contador e sem aviso.
+  const carregarCota = React.useCallback(async () => {
+    const numero = ++pedidoDaCota.current;
+    const acesso = temSessao ? ({ sessao: true } as const) : ({ sessao: false, visitanteId: visitanteId() } as const);
+    let nova: Cota | null = null;
+    try {
+      nova = await consultarCota(acesso);
+    } catch {
+      nova = null;
+    }
+    if (numero === pedidoDaCota.current) setCota(nova);
+  }, [temSessao, visitanteId]);
+
+  // Ao abrir a página e quando a conta ativa muda.
+  React.useEffect(() => {
+    void carregarCota();
+  }, [carregarCota, tenantId]);
+
+  React.useEffect(() => {
+    if (!temSessao) return;
+    let vivo = true;
+    chamarApi<unknown>('/me/tenants')
+      .then((lista) => vivo && setContas(contasDoSeletor(lista)))
+      .catch(() => vivo && setContas([]));
+    return () => {
+      vivo = false;
+    };
+  }, [temSessao]);
 
   React.useEffect(
     () => () => {
@@ -164,6 +209,14 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
           { tipo: tipoDoPedido, largura: reduzida.largura, altura: reduzida.altura, tamanho: reduzida.tamanho },
           token,
         );
+      } catch (erro) {
+        // A recusa do POST tem mensagem própria; um código fora da lista segue como falha comum.
+        const recusa = erro instanceof FalhaDoRecorte && !controle.signal.aborted ? recusaDoPost(erro) : null;
+        if (!recusa) throw erro;
+        setFase({ nome: 'recusado', recusa });
+        // O limite do dia mudou a cota: o contador não pode seguir dizendo que sobram recortes.
+        if (recusa.tipo === 'limite') void carregarCota();
+        return;
       } finally {
         // Um token do Turnstile vale para UM pedido: usado, é descartado, e o widget pede outro.
         if (!sessao) {
@@ -175,17 +228,20 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
       await enviarFoto(criado.envio_url, reduzida.jpeg);
       if (controle.signal.aborted) return;
       const fim = await esperarRecorte(acesso, criado.id, controle.signal);
-      if (fim.status !== 'pronto') {
-        setFase({ nome: 'falhou' });
+      if (fim.status === 'sem_objeto') {
+        setFase({ nome: 'sem_objeto' });
+        void carregarCota();
         return;
       }
       const mascara = await abrirMascara(fim.mascara);
       if (controle.signal.aborted) return;
       setFundo('transparente');
       setFase({ nome: 'pronto', recorte: prepararRecorte(escolhida.foto, mascara), tipo: tipoDoPedido });
+      void carregarCota();
     } catch (erro) {
       if (controle.signal.aborted || (erro instanceof FalhaDoRecorte && erro.motivo === 'cancelado')) return;
       setFase({ nome: 'falhou' });
+      void carregarCota();
     } finally {
       ocupado.current = false;
     }
@@ -215,12 +271,25 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
     }
   };
 
+  const trocarConta = (id: string) => {
+    // A cota se recarrega sozinha: a sessão muda, e o `tenantId` novo vai no `X-Tenant-ID`.
+    if (sessao && id !== sessao.tenantId) gravarSessao({ ...sessao, tenantId: id });
+  };
+
   const outraImagem = () => {
     trocarEscolhida(null);
     setFase({ nome: 'escolhendo' });
   };
 
   const escolhendo = fase.nome === 'escolhendo';
+  // O aviso do nível, sem repetir o que a recusa do limite já mostra.
+  const limiteNaRecusa = fase.nome === 'recusado' && fase.recusa.tipo === 'limite';
+  const nivelDoAviso = cota !== null && cota.restantes === 0 && !limiteNaRecusa ? cota.nivel : null;
+  const outraImagemNaTela = (
+    <Botao variante="contorno" onClick={outraImagem}>
+      Outra imagem
+    </Botao>
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-ui-surface text-ui-ink">
@@ -238,7 +307,32 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
 
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 md:items-start md:gap-6">
           <div className="flex min-w-0 flex-col gap-5">
-            <Bloco numero={1} titulo="Escolha a imagem">
+            {temSessao && contas.length > 1 && (
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="conta-do-removedor" className="text-[15px] font-medium text-ui-ink">
+                  Conta
+                </label>
+                <select
+                  id="conta-do-removedor"
+                  value={tenantId}
+                  disabled={fase.nome === 'esperando'}
+                  onChange={(e) => trocarConta(e.target.value)}
+                  className="h-12 w-full min-w-0 rounded-lg border border-ui-line-strong bg-ui-bg px-3.5 text-base text-ui-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ui-brand-blue disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {contas.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nome}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <Bloco
+              numero={1}
+              titulo="Escolha a imagem"
+              apoio="A foto vai reduzida para o nosso servidor só para o recorte e é apagada assim que ele termina."
+            >
               <input
                 ref={campo}
                 type="file"
@@ -308,6 +402,23 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
                 {MENSAGEM_DO_ROBO}
               </p>
             )}
+
+            <div className="flex flex-col gap-1">
+              {cota && <p className="m-0 text-[15px] leading-normal text-ui-ink">{textoDoContador(cota.restantes)}</p>}
+              {!temSessao && (
+                <>
+                  <p className="m-0 text-[13px] leading-[1.45] text-ui-muted">
+                    Sem cadastro: 2 por dia. Com a conta grátis: 6 por dia.
+                  </p>
+                  <Link
+                    href="/criar-conta"
+                    className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-ui-brand-blue no-underline hover:text-ui-brand-purple"
+                  >
+                    Criar conta grátis
+                  </Link>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="flex min-w-0 flex-col gap-5">
@@ -315,6 +426,31 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
               <div role="status" className="flex flex-col items-center gap-3 rounded-xl border border-ui-line bg-ui-bg p-6">
                 <UpLoader tamanho={56} />
                 <p className="m-0 text-center text-[15px] text-ui-ink">{TEXTO_DA_ESPERA}</p>
+              </div>
+            )}
+
+            {fase.nome === 'sem_objeto' && (
+              <div className="flex flex-col items-start gap-3 rounded-xl border border-ui-line bg-ui-bg p-5">
+                <p role="alert" className="m-0 text-[15px] leading-normal text-ui-ink">
+                  {MENSAGEM_DO_SEM_OBJETO}
+                </p>
+                {outraImagemNaTela}
+              </div>
+            )}
+
+            {fase.nome === 'recusado' && fase.recusa.tipo === 'mensagem' && (
+              <div className="flex flex-col items-start gap-3 rounded-xl border border-ui-line bg-ui-bg p-5">
+                <p role="alert" className="m-0 text-[15px] leading-normal text-ui-ink">
+                  {fase.recusa.texto}
+                </p>
+                {outraImagemNaTela}
+              </div>
+            )}
+
+            {fase.nome === 'recusado' && fase.recusa.tipo === 'limite' && (
+              <div className="flex flex-col items-start gap-3 [&>*:first-child]:self-stretch">
+                <AvisoDoLimite nivel={fase.recusa.nivel} />
+                {outraImagemNaTela}
               </div>
             )}
 
@@ -377,12 +513,12 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
 
                 <div className="flex flex-wrap gap-3">
                   <Botao onClick={() => void baixar()}>{fase.tipo === 'logo' ? 'Baixar PNG' : 'Baixar'}</Botao>
-                  <Botao variante="contorno" onClick={outraImagem}>
-                    Outra imagem
-                  </Botao>
+                  {outraImagemNaTela}
                 </div>
               </section>
             )}
+
+            {nivelDoAviso && <AvisoDoLimite nivel={nivelDoAviso} />}
           </div>
         </div>
 
