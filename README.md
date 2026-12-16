@@ -67,6 +67,15 @@ npm install
 npm run dev
 ```
 
+### Variáveis de ambiente
+
+O cadastro e o login da Unum leem 4 variáveis públicas. Copie `.env.example` para `.env.local` e preencha:
+
+- `NEXT_PUBLIC_API_URL`: endereço da API da Unum (cadastro, `GET /me/tenants` e o termo de uso).
+- `NEXT_PUBLIC_COGNITO_HOSTED_UI_DOMAIN`: domínio do Hosted UI do Cognito (`auth.unumpeople.com.br`).
+- `NEXT_PUBLIC_COGNITO_TOOLS_CLIENT_ID`: o client `tools` do user pool, usado no login com PKCE.
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY`: chave pública do Turnstile, no formulário de cadastro.
+
 ### Build e Produção
 
 ```bash
