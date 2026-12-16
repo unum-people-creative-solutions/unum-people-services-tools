@@ -6,6 +6,8 @@ import clsx from 'clsx';
 import { Header } from '../../components/Header';
 import { Footer } from '../../components/Footer';
 import { Bloco } from '../../components/ui/Bloco';
+import { Convite } from '../../components/ui/Convite';
+import { Recolhivel } from '../../components/ui/Recolhivel';
 import { Botao } from '../../components/ui/Botao';
 import { type ControleDoTurnstile, Turnstile } from '../../components/Turnstile';
 import { UpLoader } from '../../components/UpLoader';
@@ -103,7 +105,7 @@ function OpcaoEmPilula({
 export default function RemovedorView({ children }: { children?: React.ReactNode }) {
   const { sessao } = useSessao();
   const { tipo, escolherTipo, visitanteId } = usePreferenciasDoRemovedor();
-  const { marcar } = useMedicao('removedor-fundo');
+  const { marcar, comecou } = useMedicao('removedor-fundo');
 
   const [escolhida, setEscolhida] = React.useState<Escolhida | null>(null);
   const [erroDaImagem, setErroDaImagem] = React.useState(false);
@@ -125,6 +127,16 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
   const urlDaPrevia = React.useRef<string | null>(null);
   // Só a resposta do último pedido da cota vale: uma resposta atrasada de outra conta não a troca.
   const pedidoDaCota = React.useRef(0);
+
+  React.useEffect(() => {
+    marcar('visita');
+  }, [marcar]);
+
+  // `resultado` só conta depois de `comecou` (o hook cuida da ordem); a condição é reavaliada quando ele muda.
+  const chegouAoResultado = fase.nome === 'pronto';
+  React.useEffect(() => {
+    if (chegouAoResultado && comecou) marcar('resultado');
+  }, [chegouAoResultado, comecou, marcar]);
 
   const temSessao = sessao !== null;
   const tenantId = sessao?.tenantId;
@@ -178,6 +190,7 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
       const foto = await abrirFoto(arquivo);
       setErroDaImagem(false);
       trocarEscolhida({ arquivo, foto });
+      marcar('comecou');
     } catch {
       trocarEscolhida(null);
       setErroDaImagem(true);
@@ -522,7 +535,18 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
           </div>
         </div>
 
-        {children}
+        {children && (
+          <Recolhivel titulo="Como tirar uma boa foto para recortar" variante="cartao" onAbrir={() => marcar('guia')}>
+            <div>{children}</div>
+          </Recolhivel>
+        )}
+
+        <Convite
+          texto="Quer mostrar esse produto numa página do seu negócio?"
+          link="Criar minha página"
+          href="https://unumpeople.app/?utm_source=tools&utm_medium=convite&utm_campaign=removedor-fundo"
+          onClick={() => marcar('convite')}
+        />
       </main>
 
       <Footer />
