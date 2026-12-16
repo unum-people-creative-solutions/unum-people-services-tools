@@ -42,12 +42,15 @@ export function lerTextoDoRemovedor(): string | null {
   }
 }
 
-/** O texto que fica guardado: só os dois campos, o tipo só quando há um. */
-export function textoDasPreferencias(visitanteId: string, tipo: TipoDaImagem | null): string {
-  return JSON.stringify(tipo ? { visitante_id: visitanteId, tipo } : { visitante_id: visitanteId });
+/** O texto que fica guardado: só os dois campos, cada um só quando há. Quem tem sessão não tem `visitante_id`. */
+export function textoDasPreferencias(visitanteId: string | null, tipo: TipoDaImagem | null): string {
+  return JSON.stringify({
+    ...(visitanteId ? { visitante_id: visitanteId } : {}),
+    ...(tipo ? { tipo } : {}),
+  });
 }
 
-export function gravarPreferencias(visitanteId: string, tipo: TipoDaImagem | null): void {
+export function gravarPreferencias(visitanteId: string | null, tipo: TipoDaImagem | null): void {
   try {
     window.localStorage.setItem(CHAVE_DO_REMOVEDOR, textoDasPreferencias(visitanteId, tipo));
   } catch {

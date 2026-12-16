@@ -1,6 +1,7 @@
 // Apoio dos testes da página do removedor de fundo: a API do recorte simulada no `fetch`, o Turnstile, o relógio
 // falso, a escolha do arquivo e a sessão. Nenhuma rede real.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { vi } from 'vitest';
 import Page from '@/app/removedor-de-fundo/page';
 import { apagarSessao, CHAVE_SESSAO } from '@/lib/sessao';
@@ -156,6 +157,19 @@ export async function avancar(ms = 0): Promise<void> {
 
 export function abrirPagina() {
   return render(<Page />);
+}
+
+/**
+ * A visita direta (sitemap, busca, favorito): o servidor manda o HTML da página e o navegador a hidrata. A primeira
+ * pintura é a do servidor, que não sabe da sessão; o navegador a lê logo em seguida.
+ */
+export function abrirPaginaDoServidor() {
+  const container = document.createElement('div');
+  const html = renderToString(<Page />);
+  container.innerHTML = html;
+  document.body.appendChild(container);
+  render(<Page />, { container, hydrate: true });
+  return { html, container };
 }
 
 export const principal = () => within(screen.getByRole('main'));

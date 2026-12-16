@@ -103,8 +103,11 @@ function OpcaoEmPilula({
 }
 
 export default function RemovedorView({ children }: { children?: React.ReactNode }) {
-  const { sessao } = useSessao();
-  const { tipo, escolherTipo, visitanteId } = usePreferenciasDoRemovedor();
+  const { sessao, conhecida } = useSessao();
+  // Na pintura da hidratação `sessao` é null sem que se saiba se a pessoa entrou: o que é de quem não entrou (a cota
+  // pública, o `visitante_id`, o Turnstile, o "Sem cadastro") espera o navegador ler a sessão.
+  const anonimo = conhecida && sessao === null;
+  const { tipo, escolherTipo, visitanteId } = usePreferenciasDoRemovedor(anonimo);
   const { marcar, comecou } = useMedicao('removedor-fundo');
 
   const [escolhida, setEscolhida] = React.useState<Escolhida | null>(null);
@@ -143,6 +146,8 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
 
   // A cota é da API: a página só mostra o que ela responde. Cota que falha: sem contador e sem aviso.
   const carregarCota = React.useCallback(async () => {
+    // Sem saber da sessão, a cota que sairia seria a pública, e o `visitante_id` nasceria para quem talvez entrou.
+    if (!conhecida) return;
     const numero = ++pedidoDaCota.current;
     const acesso = temSessao ? ({ sessao: true } as const) : ({ sessao: false, visitanteId: visitanteId() } as const);
     let nova: Cota | null = null;
@@ -152,7 +157,7 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
       nova = null;
     }
     if (numero === pedidoDaCota.current) setCota(nova);
-  }, [temSessao, visitanteId]);
+  }, [conhecida, temSessao, visitanteId]);
 
   // Ao abrir a página e quando a conta ativa muda.
   React.useEffect(() => {
@@ -395,7 +400,7 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
               </div>
             </Bloco>
 
-            {!sessao && (
+            {anonimo && (
               <Turnstile
                 ref={turnstile}
                 acao="tools-recorte"
@@ -418,7 +423,7 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
 
             <div className="flex flex-col gap-1">
               {cota && <p className="m-0 text-[15px] leading-normal text-ui-ink">{textoDoContador(cota.restantes)}</p>}
-              {!temSessao && (
+              {anonimo && (
                 <>
                   <p className="m-0 text-[13px] leading-[1.45] text-ui-muted">
                     Sem cadastro: 2 por dia. Com a conta grátis: 6 por dia.
