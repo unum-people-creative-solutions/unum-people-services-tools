@@ -1,8 +1,8 @@
 // A cota diária do removedor (plano da API `removedor-de-fundo`): quantos recortes restam hoje, em que nível, e
 // os textos que a página mostra para cada número e cada nível.
 
-import { chamarApi } from '../../lib/api';
-import { type Acesso, chamarPublica } from './recorte';
+import { chamarApi, chamarPublica } from '../../lib/api';
+import type { Acesso } from './recorte';
 
 export type NivelDaCota = 'sem_cadastro' | 'com_cadastro' | 'pagante';
 

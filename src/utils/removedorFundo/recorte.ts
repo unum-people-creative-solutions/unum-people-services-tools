@@ -3,7 +3,7 @@
 // Sem sessão, as rotas `/public/...` levam o `visitante_id` (e o token do Turnstile no pedido); com sessão, as
 // rotas `/me/...` vão por `chamarApi`, com `Authorization` e `X-Tenant-ID`, e um `401` encerra a sessão.
 
-import { ApiError, chamarApi, urlDaApi } from '../../lib/api';
+import { ApiError, chamarApi, chamarPublica } from '../../lib/api';
 import type { TipoDaImagem } from './tipos';
 
 export const INTERVALO_DA_CONSULTA = 1500;
@@ -52,21 +52,6 @@ function paraFalha(erro: unknown): FalhaDoRecorte {
   if (erro instanceof FalhaDoRecorte) return erro;
   if (erro instanceof ApiError) return new FalhaDoRecorte('recusado', erro.status, erro.error, erro.corpo);
   return new FalhaDoRecorte('rede');
-}
-
-/** Chamada a uma rota pública: sem `Authorization` nem `X-Tenant-ID`, mesmo com sessão guardada. */
-export async function chamarPublica<T>(caminho: string, corpo?: unknown): Promise<T> {
-  const resposta = await fetch(urlDaApi(caminho), {
-    method: corpo === undefined ? 'GET' : 'POST',
-    headers: corpo === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: corpo === undefined ? undefined : JSON.stringify(corpo),
-  });
-  if (!resposta.ok) {
-    const lido: unknown = await resposta.json().catch(() => null);
-    const erro = typeof lido === 'object' && lido !== null ? (lido as { error?: unknown }).error : undefined;
-    throw new ApiError(resposta.status, typeof erro === 'string' ? erro : undefined, lido ?? undefined);
-  }
-  return (await resposta.json()) as T;
 }
 
 /** `POST` do recorte. Sem sessão, o token do Turnstile vale para este pedido só. */
