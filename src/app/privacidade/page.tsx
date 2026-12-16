@@ -61,6 +61,9 @@ export default function PrivacyPage() {
               <p className="text-brand-grey leading-relaxed mt-4">
                 Para criar a conta, a página de cadastro envia à Unum People o seu nome, o seu e-mail e o aceite dos termos de uso. Ela também carrega o Turnstile, da Cloudflare, que confere o navegador para saber que você não é um robô.
               </p>
+              <p className="text-brand-grey leading-relaxed mt-4">
+                No removedor de fundo, &quot;Tirar o fundo&quot; envia ao servidor da Unum People uma versão reduzida da foto, só para fazer o recorte. A versão reduzida da foto é apagada assim que o recorte termina, e a máscara é apagada na entrega. A foto original não sai do seu aparelho. Para contar o limite do dia, o navegador guarda um código anônimo e o último tipo de imagem escolhido; a imagem em si não fica guardada.
+              </p>
             </section>
 
             <section className="mb-10">

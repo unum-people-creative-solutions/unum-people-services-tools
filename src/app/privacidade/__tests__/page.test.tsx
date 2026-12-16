@@ -111,6 +111,7 @@ const TEXTO_APROVADO = [
   'Esses dados ficam só neste aparelho e neste navegador. Para apagar, limpe os dados de navegação do seu navegador.',
   'Se você criar uma conta ou entrar, o login usa a conta da Unum People, a mesma dos outros produtos. O Tools guarda neste aparelho só o seu e-mail, o token do login e a conta escolhida. O botão "Sair" apaga esses dados do aparelho.',
   'Para criar a conta, a página de cadastro envia à Unum People o seu nome, o seu e-mail e o aceite dos termos de uso. Ela também carrega o Turnstile, da Cloudflare, que confere o navegador para saber que você não é um robô.',
+  'No removedor de fundo, "Tirar o fundo" envia ao servidor da Unum People uma versão reduzida da foto, só para fazer o recorte. A versão reduzida da foto é apagada assim que o recorte termina, e a máscara é apagada na entrega. A foto original não sai do seu aparelho. Para contar o limite do dia, o navegador guarda um código anônimo e o último tipo de imagem escolhido; a imagem em si não fica guardada.',
   'O que contamos',
   'Para saber se as ferramentas ajudam, contamos quantas vezes cada uma é aberta, usada até o resultado, quantas vezes alguém baixa, compartilha ou imprime um QR code, copia ou testa um link do WhatsApp e quantas vezes alguém clica nos links para a Unum People. É só uma soma por dia: não guardamos quem foi, nem o seu endereço IP, nem o que você digitou nas ferramentas, e não usamos cookies.',
   'O que a hospedagem registra',
@@ -199,5 +200,23 @@ describe('Política de Privacidade — título e descrição da página', () => 
 
   it('mantém a descrição da LGPD', () => {
     expect(metadata.description).toBe('Transparência e proteção de dados de acordo com a LGPD.');
+  });
+});
+
+describe('Política de Privacidade — removedor de fundo', () => {
+  it('C52: um parágrafo diz o que o removedor envia, quando apaga e a máscara', () => {
+    render(<PrivacyPage />);
+    const main = document.querySelector('main') as HTMLElement;
+    const paragrafo = Array.from(main.querySelectorAll('p')).find((p) => (p.textContent ?? '').includes('removedor de fundo'));
+    expect(paragrafo).toBeDefined();
+    const texto = (paragrafo?.textContent ?? '').replace(/\s+/g, ' ');
+    for (const trecho of [
+      'removedor de fundo',
+      'versão reduzida da foto',
+      'apagada assim que o recorte termina',
+      'máscara é apagada na entrega',
+    ]) {
+      expect(texto).toContain(trecho);
+    }
   });
 });

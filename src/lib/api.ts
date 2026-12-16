@@ -6,16 +6,19 @@ export function urlDaApi(caminho: string): string {
   return `${base}${caminho}`;
 }
 
-/** Recusa da API: `status` sempre; o `error` só quando o corpo JSON o traz. */
+/** Recusa da API: `status` sempre; o `error` e o `corpo` só quando o corpo JSON os traz. */
 export class ApiError extends Error {
   status: number;
   error?: string;
+  /** O corpo JSON da recusa, para quem precisa de um campo além do `error` (o `nivel` do `limite_diario`). */
+  corpo?: unknown;
 
-  constructor(status: number, error?: string) {
+  constructor(status: number, error?: string, corpo?: unknown) {
     super(error ?? `Erro ${status}`);
     this.name = 'ApiError';
     this.status = status;
     this.error = error;
+    this.corpo = corpo;
   }
 }
 
@@ -41,11 +44,25 @@ export async function chamarApi<T = unknown>(caminho: string, opcoes: Opcoes = {
   });
 
   if (resposta.status === 401) expirarSessao();
-  if (!resposta.ok) {
-    const corpo: unknown = await resposta.json().catch(() => null);
-    const erro = typeof corpo === 'object' && corpo !== null ? (corpo as { error?: unknown }).error : undefined;
-    throw new ApiError(resposta.status, typeof erro === 'string' ? erro : undefined);
-  }
+  if (!resposta.ok) throw await erroDaResposta(resposta);
   if (resposta.status === 204) return undefined as T;
   return (await resposta.json()) as T;
+}
+
+/** Chamada a uma rota pública: sem `Authorization` nem `X-Tenant-ID`, mesmo com sessão guardada; `POST` quando há corpo. */
+export async function chamarPublica<T = unknown>(caminho: string, corpo?: unknown): Promise<T> {
+  const resposta = await fetch(urlDaApi(caminho), {
+    method: corpo === undefined ? 'GET' : 'POST',
+    headers: corpo === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+  });
+  if (!resposta.ok) throw await erroDaResposta(resposta);
+  return (await resposta.json()) as T;
+}
+
+/** O `ApiError` de uma resposta recusada, com o `error` e o corpo JSON quando vierem. */
+async function erroDaResposta(resposta: Response): Promise<ApiError> {
+  const corpo: unknown = await resposta.json().catch(() => null);
+  const erro = typeof corpo === 'object' && corpo !== null ? (corpo as { error?: unknown }).error : undefined;
+  return new ApiError(resposta.status, typeof erro === 'string' ? erro : undefined, corpo ?? undefined);
 }
