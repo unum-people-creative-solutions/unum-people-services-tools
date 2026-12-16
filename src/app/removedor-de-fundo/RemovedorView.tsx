@@ -1,0 +1,395 @@
+'use client';
+
+import React from 'react';
+import clsx from 'clsx';
+import { Header } from '../../components/Header';
+import { Footer } from '../../components/Footer';
+import { Bloco } from '../../components/ui/Bloco';
+import { Botao } from '../../components/ui/Botao';
+import { type ControleDoTurnstile, Turnstile } from '../../components/Turnstile';
+import { UpLoader } from '../../components/UpLoader';
+import { useMedicao } from '../../hooks/useMedicao';
+import { usePreferenciasDoRemovedor } from '../../hooks/usePreferenciasDoRemovedor';
+import { useSessao } from '../../hooks/useSessao';
+import { baixarArquivo } from '../../utils/qr/arquivo';
+import { formatoDoResultado, nomeDoResultado } from '../../utils/removedorFundo/arquivo';
+import { pintarRecorte, prepararRecorte, type Recorte } from '../../utils/removedorFundo/composicao';
+import {
+  abrirFoto,
+  abrirMascara,
+  ERRO_DA_IMAGEM,
+  paraBlob,
+  TIPOS_ACEITOS,
+  type FotoAberta,
+} from '../../utils/removedorFundo/imagem';
+import { criarRecorte, enviarFoto, esperarRecorte, FalhaDoRecorte } from '../../utils/removedorFundo/recorte';
+import { reduzirFoto } from '../../utils/removedorFundo/reducao';
+import {
+  FUNDOS,
+  TIPOS_DA_IMAGEM,
+  type EscolhaDoFundo,
+  type TipoDaImagem,
+} from '../../utils/removedorFundo/tipos';
+
+const TEXTO_DA_ESPERA = 'Tirando o fundo… pode levar até 30 segundos.';
+const MENSAGEM_DE_FALHA = 'Não foi possível tirar o fundo agora. Tente de novo. Esse recorte não foi contado.';
+const MENSAGEM_DO_ROBO = 'Não foi possível confirmar que você não é um robô. Tente de novo.';
+const COR_INICIAL = '#0B5FFF';
+/** Qualidade do JPEG baixado: alta, o arquivo é o que a pessoa vai publicar. */
+const QUALIDADE_DO_JPEG = 0.92;
+
+/** A foto escolhida: o arquivo (o nome do resultado vem dele) e a imagem aberta. */
+interface Escolhida {
+  arquivo: File;
+  foto: FotoAberta;
+}
+
+type Fase =
+  | { nome: 'escolhendo' }
+  | { nome: 'esperando' }
+  | { nome: 'pronto'; recorte: Recorte; tipo: TipoDaImagem }
+  | { nome: 'falhou' };
+
+/** O xadrez que mostra onde o resultado é transparente. */
+const XADREZ: React.CSSProperties = {
+  backgroundColor: '#ffffff',
+  backgroundImage: 'conic-gradient(#e2e5ea 25%, transparent 0 50%, #e2e5ea 0 75%, transparent 0)',
+  backgroundSize: '20px 20px',
+};
+
+function OpcaoEmPilula({
+  nome,
+  grupo,
+  marcada,
+  desabilitada,
+  onEscolher,
+}: {
+  nome: string;
+  grupo: string;
+  marcada: boolean;
+  desabilitada?: boolean;
+  onEscolher: () => void;
+}) {
+  return (
+    <label
+      className={clsx(
+        'flex min-h-12 items-center justify-center whitespace-nowrap rounded-xl px-4 text-center text-[15px] font-semibold text-ui-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-ui-brand-blue',
+        marcada ? 'border-2 border-ui-brand-blue bg-ui-brand-blue/[0.06]' : 'border border-ui-line bg-ui-bg',
+        desabilitada ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:border-ui-line-strong',
+      )}
+    >
+      <input
+        type="radio"
+        name={grupo}
+        checked={marcada}
+        disabled={desabilitada}
+        onChange={onEscolher}
+        className="sr-only"
+      />
+      {nome}
+    </label>
+  );
+}
+
+export default function RemovedorView({ children }: { children?: React.ReactNode }) {
+  const { sessao } = useSessao();
+  const { tipo, escolherTipo, visitanteId } = usePreferenciasDoRemovedor();
+  const { marcar } = useMedicao('removedor-fundo');
+
+  const [escolhida, setEscolhida] = React.useState<Escolhida | null>(null);
+  const [erroDaImagem, setErroDaImagem] = React.useState(false);
+  const [fase, setFase] = React.useState<Fase>({ nome: 'escolhendo' });
+  const [fundo, setFundo] = React.useState<EscolhaDoFundo>('transparente');
+  const [cor, setCor] = React.useState(COR_INICIAL);
+  const [token, setToken] = React.useState('');
+  const [avisoDoRobo, setAvisoDoRobo] = React.useState(false);
+
+  const campo = React.useRef<HTMLInputElement>(null);
+  const resultado = React.useRef<HTMLCanvasElement>(null);
+  const turnstile = React.useRef<ControleDoTurnstile>(null);
+  // A trava vale já no segundo toque, antes de a tela se refazer.
+  const ocupado = React.useRef(false);
+  const cancelamento = React.useRef<AbortController | null>(null);
+  // A URL da prévia em uso, para soltá-la ao trocar de imagem e ao sair.
+  const urlDaPrevia = React.useRef<string | null>(null);
+
+  React.useEffect(
+    () => () => {
+      cancelamento.current?.abort();
+      if (urlDaPrevia.current) URL.revokeObjectURL(urlDaPrevia.current);
+    },
+    [],
+  );
+
+  const trocarEscolhida = (nova: Escolhida | null) => {
+    if (urlDaPrevia.current) URL.revokeObjectURL(urlDaPrevia.current);
+    urlDaPrevia.current = nova?.foto.url ?? null;
+    setEscolhida(nova);
+  };
+
+  const escolherArquivo = async (arquivo: File | undefined) => {
+    if (!arquivo) return;
+    try {
+      const foto = await abrirFoto(arquivo);
+      setErroDaImagem(false);
+      trocarEscolhida({ arquivo, foto });
+    } catch {
+      trocarEscolhida(null);
+      setErroDaImagem(true);
+    }
+  };
+
+  const tirarOFundo = async () => {
+    if (ocupado.current || !escolhida) return;
+    // Sem o token do Turnstile, o pedido seria recusado: nem sai.
+    if (!sessao && !token) {
+      setAvisoDoRobo(true);
+      return;
+    }
+    ocupado.current = true;
+    setAvisoDoRobo(false);
+    setFase({ nome: 'esperando' });
+    const controle = new AbortController();
+    cancelamento.current = controle;
+    const tipoDoPedido = tipo;
+    const acesso = sessao ? ({ sessao: true } as const) : ({ sessao: false, visitanteId: visitanteId() } as const);
+
+    try {
+      const reduzida = await reduzirFoto(escolhida.foto);
+      if (controle.signal.aborted) return;
+      let criado;
+      try {
+        criado = await criarRecorte(
+          acesso,
+          { tipo: tipoDoPedido, largura: reduzida.largura, altura: reduzida.altura, tamanho: reduzida.tamanho },
+          token,
+        );
+      } finally {
+        // Um token do Turnstile vale para UM pedido: usado, é descartado, e o widget pede outro.
+        if (!sessao) {
+          setToken('');
+          turnstile.current?.reiniciar();
+        }
+      }
+      if (controle.signal.aborted) return;
+      await enviarFoto(criado.envio_url, reduzida.jpeg);
+      if (controle.signal.aborted) return;
+      const fim = await esperarRecorte(acesso, criado.id, controle.signal);
+      if (fim.status !== 'pronto') {
+        setFase({ nome: 'falhou' });
+        return;
+      }
+      const mascara = await abrirMascara(fim.mascara);
+      if (controle.signal.aborted) return;
+      setFundo('transparente');
+      setFase({ nome: 'pronto', recorte: prepararRecorte(escolhida.foto, mascara), tipo: tipoDoPedido });
+    } catch (erro) {
+      if (controle.signal.aborted || (erro instanceof FalhaDoRecorte && erro.motivo === 'cancelado')) return;
+      setFase({ nome: 'falhou' });
+    } finally {
+      ocupado.current = false;
+    }
+  };
+
+  const formato = fase.nome === 'pronto' ? formatoDoResultado(fase.tipo, fundo, cor) : null;
+  const corDoFundo = formato?.corDoFundo ?? null;
+  const recorte = fase.nome === 'pronto' ? fase.recorte : null;
+
+  // A prévia é o próprio arquivo: redesenhada na página a cada troca de fundo, sem chamar a API.
+  React.useEffect(() => {
+    if (recorte && resultado.current) pintarRecorte(resultado.current, recorte, corDoFundo);
+  }, [recorte, corDoFundo]);
+
+  const baixar = async () => {
+    if (fase.nome !== 'pronto' || !formato || !escolhida || !resultado.current) return;
+    marcar('baixou');
+    try {
+      const blob = await paraBlob(
+        resultado.current,
+        formato.mime,
+        formato.mime === 'image/jpeg' ? QUALIDADE_DO_JPEG : undefined,
+      );
+      baixarArquivo(blob, nomeDoResultado(escolhida.arquivo.name, formato.extensao));
+    } catch {
+      // O navegador não gerou o arquivo: a prévia continua na tela e a pessoa pode tentar de novo.
+    }
+  };
+
+  const outraImagem = () => {
+    trocarEscolhida(null);
+    setFase({ nome: 'escolhendo' });
+  };
+
+  const escolhendo = fase.nome === 'escolhendo';
+
+  return (
+    <div className="flex min-h-screen flex-col bg-ui-surface text-ui-ink">
+      <Header ferramenta larguraDaFerramenta="larga" />
+
+      <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-5 px-5 pb-10 pt-2">
+        <div className="flex flex-col gap-2">
+          <h1 className="m-0 text-[28px] font-bold leading-[1.15] tracking-[-0.03em] text-ui-ink">
+            Tirar o fundo da imagem
+          </h1>
+          <p className="m-0 text-base leading-normal text-ui-muted">
+            Tire o fundo da foto do produto, do logo ou da sua foto, grátis
+          </p>
+        </div>
+
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 md:items-start md:gap-6">
+          <div className="flex min-w-0 flex-col gap-5">
+            <Bloco numero={1} titulo="Escolha a imagem">
+              <input
+                ref={campo}
+                type="file"
+                accept={TIPOS_ACEITOS}
+                className="hidden"
+                tabIndex={-1}
+                disabled={!escolhendo}
+                onChange={(e) => {
+                  const arquivo = e.target.files?.[0];
+                  // Permite escolher o mesmo arquivo de novo depois de um erro.
+                  const entrada = e.target;
+                  void escolherArquivo(arquivo).finally(() => {
+                    entrada.value = '';
+                  });
+                }}
+              />
+              {escolhida && (
+                // eslint-disable-next-line @next/next/no-img-element -- URL blob: local, que o next/image não otimiza
+                <img
+                  src={escolhida.foto.url}
+                  alt="A imagem escolhida"
+                  className="mx-auto block max-h-64 w-auto max-w-full rounded-lg object-contain"
+                />
+              )}
+              <Botao variante="contorno" disabled={!escolhendo} onClick={() => campo.current?.click()}>
+                Escolher imagem
+              </Botao>
+              {erroDaImagem && (
+                <p role="alert" className="m-0 text-[13px] font-medium leading-[1.45] text-ui-erro">
+                  {ERRO_DA_IMAGEM}
+                </p>
+              )}
+            </Bloco>
+
+            <Bloco numero={2} titulo="O que tem na imagem">
+              <div role="radiogroup" aria-label="O que tem na imagem" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {TIPOS_DA_IMAGEM.map((t) => (
+                  <OpcaoEmPilula
+                    key={t.id}
+                    nome={t.nome}
+                    grupo="tipo-da-imagem"
+                    marcada={(fase.nome === 'pronto' ? fase.tipo : tipo) === t.id}
+                    desabilitada={!escolhendo}
+                    onEscolher={() => escolherTipo(t.id)}
+                  />
+                ))}
+              </div>
+            </Bloco>
+
+            {!sessao && (
+              <Turnstile
+                ref={turnstile}
+                acao="tools-recorte"
+                aoMudar={(novo) => {
+                  setToken(novo);
+                  if (novo) setAvisoDoRobo(false);
+                }}
+                aoFalhar={() => setToken('')}
+              />
+            )}
+
+            <Botao disabled={!escolhendo || !escolhida} onClick={() => void tirarOFundo()}>
+              Tirar o fundo
+            </Botao>
+            {avisoDoRobo && escolhendo && (
+              <p role="alert" className="m-0 text-[13px] font-medium leading-[1.45] text-ui-erro">
+                {MENSAGEM_DO_ROBO}
+              </p>
+            )}
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-5">
+            {fase.nome === 'esperando' && (
+              <div role="status" className="flex flex-col items-center gap-3 rounded-xl border border-ui-line bg-ui-bg p-6">
+                <UpLoader tamanho={56} />
+                <p className="m-0 text-center text-[15px] text-ui-ink">{TEXTO_DA_ESPERA}</p>
+              </div>
+            )}
+
+            {fase.nome === 'falhou' && (
+              <div className="flex flex-col items-start gap-3 rounded-xl border border-ui-line bg-ui-bg p-5">
+                <p role="alert" className="m-0 text-[15px] leading-normal text-ui-ink">
+                  {MENSAGEM_DE_FALHA}
+                </p>
+                <Botao variante="contorno" onClick={() => setFase({ nome: 'escolhendo' })}>
+                  Tentar de novo
+                </Botao>
+              </div>
+            )}
+
+            {fase.nome === 'pronto' && (
+              <section aria-label="Resultado" className="flex flex-col gap-4 rounded-xl border border-ui-line bg-ui-bg p-5">
+                <div data-fundo="xadrez" className="flex justify-center overflow-hidden rounded-lg" style={XADREZ}>
+                  <canvas
+                    ref={resultado}
+                    role="img"
+                    aria-label="A imagem sem o fundo"
+                    width={fase.recorte.largura}
+                    height={fase.recorte.altura}
+                    className="block h-auto max-h-[60vh] w-auto max-w-full"
+                  />
+                </div>
+
+                {fase.tipo !== 'logo' && (
+                  <div className="flex flex-col gap-2">
+                    <span id="titulo-do-fundo" className="text-[15px] font-medium text-ui-ink">
+                      Fundo
+                    </span>
+                    {/* Pílulas que quebram linha: "Transparente" não cabe num terço de 280 px. */}
+                    <div role="radiogroup" aria-labelledby="titulo-do-fundo" className="flex flex-wrap gap-2 [&>label]:flex-1">
+                      {FUNDOS.map((f) => (
+                        <OpcaoEmPilula
+                          key={f.id}
+                          nome={f.nome}
+                          grupo="fundo-do-resultado"
+                          marcada={fundo === f.id}
+                          onEscolher={() => setFundo(f.id)}
+                        />
+                      ))}
+                    </div>
+                    <label className="flex min-h-11 items-center gap-3 text-[15px] text-ui-ink">
+                      <input
+                        type="color"
+                        aria-label="Cor do fundo"
+                        value={cor}
+                        onChange={(e) => {
+                          setCor(e.target.value);
+                          setFundo('cor');
+                        }}
+                        className="h-10 w-14 flex-none cursor-pointer rounded border border-ui-line-strong bg-ui-bg"
+                      />
+                      <span aria-hidden="true">Cor escolhida</span>
+                    </label>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-3">
+                  <Botao onClick={() => void baixar()}>{fase.tipo === 'logo' ? 'Baixar PNG' : 'Baixar'}</Botao>
+                  <Botao variante="contorno" onClick={outraImagem}>
+                    Outra imagem
+                  </Botao>
+                </div>
+              </section>
+            )}
+          </div>
+        </div>
+
+        {children}
+      </main>
+
+      <Footer />
+    </div>
+  );
+}
