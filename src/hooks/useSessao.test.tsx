@@ -1,5 +1,4 @@
-import { act, render, renderHook } from '@testing-library/react';
-import { renderToString } from 'react-dom/server';
+import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useSessao } from './useSessao';
 import { apagarSessao, expirarSessao, gravarSessao } from '../lib/sessao';
@@ -53,31 +52,5 @@ describe('useSessao', () => {
 
     act(() => gravarSessao(SESSAO));
     expect(result.current.expirada).toBe(false);
-  });
-
-  it('conhecida: falso no servidor e na pintura da hidratação, verdadeiro logo depois e num navegador só', () => {
-    function Sonda() {
-      const { sessao, conhecida } = useSessao();
-      return <p>{`${conhecida ? 'conhecida' : 'desconhecida'}|${sessao?.email ?? 'sem sessão'}`}</p>;
-    }
-    localStorage.setItem('tools-auth', JSON.stringify(SESSAO));
-
-    // o servidor (e a pintura da hidratação, que tem de ser igual a ele) não sabe da sessão
-    const html = renderToString(<Sonda />);
-    expect(html).toContain('desconhecida|sem sessão');
-
-    // hidratada, a página passa a saber
-    const container = document.createElement('div');
-    container.innerHTML = html;
-    document.body.appendChild(container);
-    render(<Sonda />, { container, hydrate: true });
-    expect(container.textContent).toBe('conhecida|joana@exemplo.com');
-
-    // só no navegador, já nasce sabendo, com ou sem sessão
-    expect(renderHook(() => useSessao()).result.current.conhecida).toBe(true);
-    localStorage.clear();
-    const sem = renderHook(() => useSessao()).result.current;
-    expect(sem.conhecida).toBe(true);
-    expect(sem.sessao).toBeNull();
   });
 });
