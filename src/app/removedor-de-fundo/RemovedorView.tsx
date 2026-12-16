@@ -43,6 +43,7 @@ import {
 const TEXTO_DA_ESPERA = 'Tirando o fundo… pode levar até 30 segundos.';
 const MENSAGEM_DE_FALHA = 'Não foi possível tirar o fundo agora. Tente de novo. Esse recorte não foi contado.';
 const MENSAGEM_DO_ROBO = 'Não foi possível confirmar que você não é um robô. Tente de novo.';
+const MENSAGEM_DO_DOWNLOAD = 'Não foi possível gerar o arquivo. Tente baixar de novo.';
 const COR_INICIAL = '#0B5FFF';
 /** Qualidade do JPEG baixado: alta, o arquivo é o que a pessoa vai publicar. */
 const QUALIDADE_DO_JPEG = 0.92;
@@ -117,6 +118,7 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
   const [cor, setCor] = React.useState(COR_INICIAL);
   const [token, setToken] = React.useState('');
   const [avisoDoRobo, setAvisoDoRobo] = React.useState(false);
+  const [erroDoDownload, setErroDoDownload] = React.useState(false);
   const [cota, setCota] = React.useState<Cota | null>(null);
   const [contas, setContas] = React.useState<ContaDoSeletor[]>([]);
 
@@ -276,7 +278,7 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
 
   const baixar = async () => {
     if (fase.nome !== 'pronto' || !formato || !escolhida || !resultado.current) return;
-    marcar('baixou');
+    setErroDoDownload(false);
     try {
       const blob = await paraBlob(
         resultado.current,
@@ -284,8 +286,11 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
         formato.mime === 'image/jpeg' ? QUALIDADE_DO_JPEG : undefined,
       );
       baixarArquivo(blob, nomeDoResultado(escolhida.arquivo.name, formato.extensao));
+      marcar('baixou');
     } catch {
-      // O navegador não gerou o arquivo: a prévia continua na tela e a pessoa pode tentar de novo.
+      // O navegador não gerou o arquivo (o `toBlob` sem resultado, comum em celular simples com o canvas de até
+      // 4096 px): a prévia continua na tela, a mensagem avisa e a pessoa pode tentar de novo.
+      setErroDoDownload(true);
     }
   };
 
@@ -295,6 +300,7 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
   };
 
   const outraImagem = () => {
+    setErroDoDownload(false);
     trocarEscolhida(null);
     setFase({ nome: 'escolhendo' });
   };
@@ -533,6 +539,11 @@ export default function RemovedorView({ children }: { children?: React.ReactNode
                   <Botao onClick={() => void baixar()}>{fase.tipo === 'logo' ? 'Baixar PNG' : 'Baixar'}</Botao>
                   {outraImagemNaTela}
                 </div>
+                {erroDoDownload && (
+                  <p role="alert" className="m-0 text-[13px] font-medium leading-[1.45] text-ui-erro">
+                    {MENSAGEM_DO_DOWNLOAD}
+                  </p>
+                )}
               </section>
             )}
 

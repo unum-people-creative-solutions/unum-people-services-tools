@@ -195,6 +195,32 @@ describe('removedor de fundo: o resultado', () => {
     expect(baixou()).toEqual([{ f: 'removedor-fundo', e: 'baixou' }]);
   });
 
+  it('C25: o navegador que não gera o arquivo (toBlob sem resultado) mostra o aviso, não conta baixou e deixa tentar de novo', async () => {
+    const baixados = espiarDownloads();
+    const beacon = ligarMedicao();
+    abrirPagina();
+    await chegarAoResultado({ largura: 40, altura: 30 });
+    const baixou = () => enviados(beacon).filter((e) => e.e === 'baixou');
+
+    vi.mocked(HTMLCanvasElement.prototype.toBlob).mockImplementationOnce((pronto: BlobCallback) => {
+      void Promise.resolve().then(() => pronto(null));
+    });
+    fireEvent.click(principal().getByRole('button', { name: 'Baixar' }));
+    await avancar(0);
+
+    expect(baixados).toHaveLength(0);
+    expect(principal().getByRole('alert')).toHaveTextContent('Não foi possível gerar o arquivo. Tente baixar de novo.');
+    expect(baixou()).toEqual([]);
+    expect(resultado()).toBeInTheDocument();
+
+    fireEvent.click(principal().getByRole('button', { name: 'Baixar' }));
+    await avancar(0);
+
+    expect(baixados).toHaveLength(1);
+    expect(principal().queryByRole('alert')).toBeNull();
+    expect(baixou()).toEqual([{ f: 'removedor-fundo', e: 'baixou' }]);
+  });
+
   it('C27: no DOM, a prévia do resultado vem antes da escolha do fundo', async () => {
     abrirPagina();
     await chegarAoResultado({ largura: 40, altura: 30 });
