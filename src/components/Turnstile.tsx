@@ -22,11 +22,8 @@ declare global {
 
 const SCRIPT_ID = 'turnstile-api';
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-/**
- * A API confere a `action` do token. Sem a propriedade `acao`, vale a do cadastro, cuja Lambda é a da contratação
- * (`lp-checkout`).
- */
-const ACAO_PADRAO = 'lp-checkout';
+/** A API confere a `action` do token, e a Lambda do cadastro é a da contratação (`lp-checkout`). */
+const ACAO = 'lp-checkout';
 
 /**
  * Chama `pronto` já, se a Cloudflare carregou, ou quando o script dela carregar; chama `falhou` se o script
@@ -70,15 +67,12 @@ type Props = {
   aoFalhar: () => void;
   /** O id do aviso que fica junto do widget, quando há um. */
   descritoPor?: string;
-  /** A `action` que a API espera no token. Padrão: `lp-checkout`. Lida só ao desenhar o widget. */
-  acao?: string;
   ref?: Ref<ControleDoTurnstile>;
 };
 
 /** O widget do Turnstile (Cloudflare), desenhado com a chave pública de `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. */
-export function Turnstile({ aoMudar, aoFalhar, descritoPor, acao = ACAO_PADRAO, ref }: Props) {
+export function Turnstile({ aoMudar, aoFalhar, descritoPor, ref }: Props) {
   const container = useRef<HTMLDivElement>(null);
-  const acaoDoWidget = useRef(acao);
   const widget = useRef<string | undefined>(undefined);
   const quemOuve = useRef(aoMudar);
   const quemAvisa = useRef(aoFalhar);
@@ -100,7 +94,7 @@ export function Turnstile({ aoMudar, aoFalhar, descritoPor, acao = ACAO_PADRAO, 
         if (!container.current || !window.turnstile || widget.current !== undefined) return;
         widget.current = window.turnstile.render(container.current, {
           sitekey: chave,
-          action: acaoDoWidget.current,
+          action: ACAO,
           callback: (token) => quemOuve.current(token),
           'expired-callback': () => quemOuve.current(''),
           'error-callback': () => quemOuve.current(''),

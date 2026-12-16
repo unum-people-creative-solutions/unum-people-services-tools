@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { BarChart3, ChevronRight, CircleDollarSign, ImageOff, Megaphone, MessageCircle, QrCode } from 'lucide-react';
+import { BarChart3, ChevronRight, CircleDollarSign, Megaphone, MessageCircle, QrCode } from 'lucide-react';
 import { Header } from '../components/Header';
 import { Footer } from '../components/Footer';
 import { ConviteDaHome, VisitaDaHome } from '../components/MedicaoDaHome';
@@ -26,15 +26,6 @@ const venderNoWhatsapp: Cartao[] = [
     frase: 'Crie o link para o cliente te chamar com a mensagem já escrita. Grátis e não expira.',
     href: '/gerador-link-whatsapp',
     icone: MessageCircle,
-  },
-];
-
-const imagensDoNegocio: Cartao[] = [
-  {
-    nome: 'Removedor de fundo',
-    frase: 'Tire o fundo da foto do produto ou do logo.',
-    href: '/removedor-de-fundo',
-    icone: ImageOff,
   },
 ];
 
@@ -116,7 +107,6 @@ export default function Home() {
 
         <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-8 px-5 pb-2 pt-7 md:pt-10">
           <GrupoDeFerramentas id="g-whatsapp" titulo="Vender no WhatsApp" cartoes={venderNoWhatsapp} />
-          <GrupoDeFerramentas id="g-imagens" titulo="Imagens do negócio" cartoes={imagensDoNegocio} />
           <GrupoDeFerramentas id="g-contas" titulo="Contas do negócio" cartoes={contasDoNegocio} />
 
           <section className="flex flex-col gap-2.5 rounded-xl border border-ui-line bg-ui-bg p-5">

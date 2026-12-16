@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, chamarApi, chamarPublica } from '../api';
+import { ApiError, chamarApi } from '../api';
 
 const API = 'https://api.exemplo.test';
 
@@ -67,28 +67,5 @@ describe('api', () => {
       expect((erro as ApiError).status).toBe(status);
       expect(localStorage.getItem('tools-auth'), String(status)).toBe(sessao);
     }
-  });
-
-  it('chamarPublica não manda a sessão, e a recusa vira ApiError sem apagar tools-auth', async () => {
-    const sessao = JSON.stringify({ email: 'joana@exemplo.com', idToken: 'token-1', tenantId: 'conta-a' });
-    localStorage.setItem('tools-auth', sessao);
-    instalarFetch(200, { ok: true });
-
-    await chamarPublica('/public/coisa', { a: 1 });
-    expect(chamadas[0].url).toBe(`${API}/public/coisa`);
-    expect(chamadas[0].init.method).toBe('POST');
-    expect(chamadas[0].init.body).toBe(JSON.stringify({ a: 1 }));
-    expect(cabecalhos(0)).not.toHaveProperty('Authorization');
-    expect(cabecalhos(0)).not.toHaveProperty('X-Tenant-ID');
-
-    await chamarPublica('/public/coisa');
-    expect(chamadas[1].init.method).toBe('GET');
-    expect(chamadas[1].init.headers).toBeUndefined();
-
-    instalarFetch(401, { error: 'limite_diario', nivel: 'sem_cadastro' });
-    const erro = await chamarPublica('/public/coisa').catch((e: unknown) => e);
-    expect(erro).toBeInstanceOf(ApiError);
-    expect(erro).toMatchObject({ status: 401, error: 'limite_diario', corpo: { error: 'limite_diario', nivel: 'sem_cadastro' } });
-    expect(localStorage.getItem('tools-auth')).toBe(sessao);
   });
 });
