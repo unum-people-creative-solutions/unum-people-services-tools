@@ -21,6 +21,16 @@ export const CHAVE_DO_ORCAMENTO = 'tools-orcamento:v1';
 export const FORMAS_DE_PAGAMENTO = ['pix', 'dinheiro', 'credito', 'debito', 'boleto', 'transferencia'] as const;
 export type FormaDePagamento = (typeof FORMAS_DE_PAGAMENTO)[number];
 
+/** Como cada forma aparece no formulário e no PDF. */
+export const ROTULOS_DAS_FORMAS: Record<FormaDePagamento, string> = {
+  pix: 'Pix',
+  dinheiro: 'Dinheiro',
+  credito: 'Cartão de crédito',
+  debito: 'Cartão de débito',
+  boleto: 'Boleto',
+  transferencia: 'Transferência',
+};
+
 export const DIAS_DE_VALIDADE = [7, 15, 30, 60] as const;
 export const VALIDADE_PADRAO = 15;
 export const MAXIMO_DO_NUMERO = 999_999;

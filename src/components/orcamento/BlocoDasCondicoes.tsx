@@ -8,20 +8,12 @@ import {
   DIAS_DE_VALIDADE,
   FORMAS_DE_PAGAMENTO,
   MAXIMO_DO_NUMERO,
+  ROTULOS_DAS_FORMAS,
   type FormaDePagamento,
   type Orcamento,
 } from '../../utils/orcamento/armazenamento';
 
 export const LIMITES_DAS_CONDICOES = { condicoes: 300, prazo: 200, observacoes: 500 } as const;
-
-const ROTULOS_DAS_FORMAS: Record<FormaDePagamento, string> = {
-  pix: 'Pix',
-  dinheiro: 'Dinheiro',
-  credito: 'Cartão de crédito',
-  debito: 'Cartão de débito',
-  boleto: 'Boleto',
-  transferencia: 'Transferência',
-};
 
 const OPCOES_DE_VALIDADE = DIAS_DE_VALIDADE.map((dias) => ({ valor: dias, rotulo: `${dias} dias` }));
 const OPCOES_DE_FORMAS = FORMAS_DE_PAGAMENTO.map((forma) => ({ valor: forma, rotulo: ROTULOS_DAS_FORMAS[forma] }));
