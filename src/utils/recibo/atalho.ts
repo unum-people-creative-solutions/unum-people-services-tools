@@ -4,7 +4,7 @@
 import { calcularTotais, totalDaLinha } from '../documentos/calculos';
 import type { Cliente } from '../documentos/partes';
 import { lerOrcamentoDoTexto } from '../orcamento/armazenamento';
-import { LIMITES_DO_RECIBO } from './armazenamento';
+import { cortar, LIMITES_DO_RECIBO } from './armazenamento';
 
 export interface AtalhoDoOrcamento {
   numero: number;
@@ -28,7 +28,7 @@ function referenteDoOrcamento(descricoes: readonly string[], numero: number): st
   // Sem nenhuma descrição, sobra só o número do orçamento.
   if (juntas === '') return `Orçamento nº ${numero}`;
   if (juntas.length + fim.length <= limite) return juntas + fim;
-  return `${juntas.slice(0, limite - fim.length - 1)}…${fim}`;
+  return `${cortar(juntas, limite - fim.length - 1)}…${fim}`;
 }
 
 /** O atalho do texto guardado; `null` se não há cliente com nome ou se o total não passa de 0. */

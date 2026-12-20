@@ -144,6 +144,20 @@ describe('recibo: "Usar" preenche o recibo (S3 AC 5)', () => {
     expect(texto.endsWith(' (orçamento nº 12)')).toBe(true);
   });
 
+  it.each([
+    // o corte cai entre as duas metades do emoji: ele sai inteiro, e o texto fica com 199
+    ['no meio de um emoji', 'a'.repeat(180), 'a'.repeat(180)],
+    // o corte cai depois de um emoji inteiro: ele fica
+    ['logo depois de um emoji', 'a'.repeat(179), `${'a'.repeat(179)}😀`],
+  ])('[C96] o corte %s não deixa meio emoji antes do "…"', (_nome, comeco, antesDoCorte) => {
+    doOrcamento({ itens: [ITEM(comeco + '😀'.repeat(20))], desconto: { tipo: 'reais', valor: 0 } });
+    abrir();
+    usar();
+    const texto = referente();
+    expect(texto).toBe(`${antesDoCorte}… (orçamento nº 12)`);
+    expect(texto.length).toBeLessThanOrEqual(200);
+  });
+
   it('[C97] só mexe nos campos que nomeia: número, data, forma, cidade, observações, quem assina, o negócio e a assinatura ficam', () => {
     canvasQueAnota();
     guardar(CHAVE_NEGOCIO, NEGOCIO_DA_ANA);

@@ -54,7 +54,7 @@ export function reciboPadrao(hoje: string): Recibo {
 }
 
 /** O texto até `maximo` caracteres, sem partir um emoji ao meio. */
-function cortar(texto: string, maximo: number): string {
+export function cortar(texto: string, maximo: number): string {
   const corte = texto.slice(0, maximo);
   return /[\ud800-\udbff]$/.test(corte) ? corte.slice(0, -1) : corte;
 }
