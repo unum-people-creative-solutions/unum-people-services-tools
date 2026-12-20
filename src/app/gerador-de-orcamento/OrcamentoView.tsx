@@ -15,6 +15,8 @@ import { ItensDoDocumento } from '../../components/documentos/ItensDoDocumento';
 import { BlocoDasCondicoes } from '../../components/orcamento/BlocoDasCondicoes';
 import { PreviaDoDocumento } from '../../components/documentos/PreviaDoDocumento';
 import { AcoesDoPdf } from '../../components/documentos/AcoesDoPdf';
+import { DadosDoAparelho } from '../../components/documentos/DadosDoAparelho';
+import { useErrosVisiveis } from '../../hooks/useErrosVisiveis';
 import { useMedicao } from '../../hooks/useMedicao';
 import { useNegocio } from '../../hooks/useNegocio';
 import { useOrcamento } from '../../hooks/useOrcamento';
@@ -80,18 +82,11 @@ export default function OrcamentoView({ children }: { children?: React.ReactNode
   const valorDaBarra = dados.itens.some((item) => item.valorCentavos > 0) ? formatarReais(totais.total / 100) : 'Falta pouco';
   const resumo = pronto ? resumoDoOrcamento(dadosDoNegocio, dados) : '';
 
-  // O erro de um campo só aparece depois que a pessoa sai dele com o valor errado; a partir daí acompanha a digitação.
-  const [visiveis, setVisiveis] = React.useState<ReadonlySet<string>>(() => new Set());
+  const { erroDe, sairDe, esquecer } = useErrosVisiveis(erros);
   const [editandoONegocio, setEditandoONegocio] = React.useState(false);
-  const [confirmando, setConfirmando] = React.useState(false);
   const [apagou, setApagou] = React.useState(false);
 
-  const erroDe = (chave: string) => (visiveis.has(chave) ? erros[chave] : undefined);
-  const sairDe = (chaves: string[]) => {
-    const comErro = chaves.filter((chave) => erros[chave] && !visiveis.has(chave));
-    if (comErro.length > 0) setVisiveis(new Set([...visiveis, ...comErro]));
-  };
-  const semErrosDosItens = () => setVisiveis((atual) => new Set([...atual].filter((chave) => !chave.startsWith('itens.'))));
+  const semErrosDosItens = () => esquecer('itens.');
 
   // Qualquer toque da pessoa tira o "Pronto, apagamos tudo.".
   const mudarNegocio = (parte: Partial<Negocio>) => {
@@ -129,7 +124,7 @@ export default function OrcamentoView({ children }: { children?: React.ReactNode
 
   const novo = () => {
     setApagou(false);
-    setVisiveis(new Set());
+    esquecer();
     orcamento.mudar((atual) => novoOrcamento(atual, hojeEmIso()));
     // As duas chaves ficam gravadas: o negócio segue o mesmo, o orçamento já é o novo.
     negocio.gravarAgora();
@@ -137,9 +132,8 @@ export default function OrcamentoView({ children }: { children?: React.ReactNode
   const apagarTudo = () => {
     negocio.apagar();
     orcamento.apagar();
-    setVisiveis(new Set());
+    esquecer();
     setEditandoONegocio(false);
-    setConfirmando(false);
     setApagou(true);
   };
 
@@ -225,34 +219,13 @@ export default function OrcamentoView({ children }: { children?: React.ReactNode
                 linkDoResumo={pronto ? linkDoResumo(dados.cliente.telefone, resumo) : ''}
                 aoEnviar={() => marcar('baixou')}
               />
-              <section aria-label="Dados deste aparelho" className="flex flex-col gap-3">
-                <div className="flex flex-wrap gap-x-[22px] gap-y-1.5">
-                  <Botao variante="link" className="!font-semibold !text-ui-brand-blue !no-underline" onClick={novo}>
-                    Novo orçamento
-                  </Botao>
-                  {!confirmando && (
-                    <Botao variante="link" className="!font-semibold !text-ui-brand-blue !no-underline" onClick={() => setConfirmando(true)}>
-                      Apagar tudo deste aparelho
-                    </Botao>
-                  )}
-                </div>
-                {confirmando && (
-                  <div className="flex max-w-[640px] flex-col gap-3 rounded-lg bg-ui-bg p-3.5">
-                    <p className="m-0 text-[15px] font-medium text-ui-ink">Apagar os dados do seu negócio e o orçamento deste aparelho?</p>
-                    <div className="flex gap-3">
-                      <Botao retangular onClick={apagarTudo}>Sim, apagar</Botao>
-                      <Botao variante="contorno" retangular autoFocus onClick={() => setConfirmando(false)}>
-                        Cancelar
-                      </Botao>
-                    </div>
-                  </div>
-                )}
-                {apagou && (
-                  <p role="status" className="m-0 text-sm font-medium text-ui-ok">
-                    Pronto, apagamos tudo.
-                  </p>
-                )}
-              </section>
+              <DadosDoAparelho
+                rotuloDoNovo="Novo orçamento"
+                pergunta="Apagar os dados do seu negócio e o orçamento deste aparelho?"
+                apagou={apagou}
+                onNovo={novo}
+                onApagar={apagarTudo}
+              />
             </Bloco>
           </div>
         </div>
