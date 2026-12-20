@@ -114,7 +114,12 @@ export function AcoesDoPdf({ pdf, titulo, resumo, linkDoResumo, aoEnviar }: Acoe
       >
         {preparando ? PREPARANDO : 'Baixar PDF'}
       </Botao>
-      <Botao variante="contorno" className="w-full" disabled={faltando} onClick={mandarResumo}>
+      <Botao
+        variante="contorno"
+        className="w-full !border-ui-ok !text-ui-ok hover:!border-ui-ok"
+        disabled={faltando}
+        onClick={mandarResumo}
+      >
         Mandar resumo no WhatsApp
       </Botao>
       {mensagem && (

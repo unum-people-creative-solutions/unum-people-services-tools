@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   abrir,
@@ -67,7 +67,8 @@ describe('"Apagar tudo deste aparelho" (S1 AC 18)', () => {
     expect(campo('Nome do cliente').value).toBe('Maria José Souza');
     expect(totalDe('Total')).toBe('R$ 350,91');
     expect(marcado('checkbox', 'Cartão de crédito')).toBe(true);
-    expect(screen.getByText('Ateliê da Ana')).toBeInTheDocument();
+    // A prévia também diz o nome: o resumo é o do bloco "Seu negócio".
+    expect(within(screen.getByRole('region', { name: 'Seu negócio' })).getByText('Ateliê da Ana')).toBeInTheDocument();
   });
 
   it('[C46] "Sim, apagar" remove as duas chaves, volta ao estado da primeira visita e mostra "Pronto, apagamos tudo."', () => {
