@@ -67,6 +67,7 @@ const LARGURA_DA_LINHA_DA_ASSINATURA = 260;
 const ACIMA_DA_LINHA = 50;
 const IMAGEM_ABAIXO_DA_LINHA = 6;
 /** O documento de uma página só diminui o texto do fluxo de 5 em 5 %, até a metade, até ele caber. */
+const PASSO_DA_ESCALA = 0.05;
 const PASSOS_DA_ESCALA = 10;
 
 /** A linha de base de um texto numa linha de `altura` que começa em `topo` (a Helvetica sobe 0,905 e desce 0,212). */
@@ -448,7 +449,7 @@ export function montarPaginas(documentoOriginal: DocumentoParaPdf, medir: Medido
   const ocupa = (trechos: Trecho[]) => (trechos.length === 0 ? 0 : trechos[0].antes + alturaDe(trechos));
   let trechos = trechosNaEscala(1);
   for (let passo = 1; documento.assinatura && passo <= PASSOS_DA_ESCALA && ocupa(trechos) > FIM_DO_CONTEUDO - inicioDoFluxo; passo++) {
-    trechos = trechosNaEscala(1 - passo * 0.05);
+    trechos = trechosNaEscala(1 - passo * PASSO_DA_ESCALA);
   }
 
   // O fluxo: cada trecho vai na página de agora, ou abre a seguinte se não cabe.
