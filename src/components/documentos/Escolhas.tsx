@@ -93,7 +93,7 @@ export function EscolhaMultipla<V extends string>({ legenda: titulo, opcoes, mar
             <label
               key={opcao.valor}
               className={clsx(
-                'flex min-h-11 cursor-pointer items-center rounded-full px-3 text-sm',
+                'flex min-h-11 cursor-pointer items-center rounded-full px-[13.5px] text-sm',
                 foco,
                 marcada ? 'border-2 border-ui-brand-blue font-semibold text-ui-brand-blue' : 'border border-ui-line font-medium text-ui-ink',
               )}
