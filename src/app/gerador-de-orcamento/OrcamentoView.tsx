@@ -1,0 +1,181 @@
+'use client';
+
+import React from 'react';
+import { Header } from '../../components/Header';
+import { Footer } from '../../components/Footer';
+import { Botao } from '../../components/ui/Botao';
+import { Bloco } from '../../components/ui/Bloco';
+import { BlocoDoCliente } from '../../components/documentos/BlocoDoCliente';
+import { BlocoDoNegocio } from '../../components/documentos/BlocoDoNegocio';
+import { ItensDoDocumento } from '../../components/documentos/ItensDoDocumento';
+import { BlocoDasCondicoes } from '../../components/orcamento/BlocoDasCondicoes';
+import { useNegocio } from '../../hooks/useNegocio';
+import { useOrcamento } from '../../hooks/useOrcamento';
+import { calcularTotais } from '../../utils/documentos/calculos';
+import { hojeEmIso } from '../../utils/documentos/datas';
+import { ITEM_VAZIO, MAXIMO_DE_ITENS, type Cliente, type Item } from '../../utils/documentos/partes';
+import { chaveDoItem } from '../../utils/documentos/validacao';
+import type { Desconto } from '../../utils/documentos/calculos';
+import type { Negocio } from '../../utils/documentos/negocio';
+import type { Orcamento } from '../../utils/orcamento/armazenamento';
+import { errosDoOrcamento, novoOrcamento, trocarNumero } from '../../utils/orcamento/regras';
+
+const AJUDA_DO_NEGOCIO = 'Fica guardado neste aparelho para os próximos orçamentos.';
+
+export default function OrcamentoView() {
+  const negocio = useNegocio();
+  const orcamento = useOrcamento();
+  const dadosDoNegocio = negocio.estado;
+  const dados = orcamento.estado;
+
+  const erros = React.useMemo(() => errosDoOrcamento(dadosDoNegocio, dados), [dadosDoNegocio, dados]);
+  const totais = React.useMemo(() => calcularTotais(dados.itens, dados.desconto), [dados.itens, dados.desconto]);
+
+  // O erro de um campo só aparece depois que a pessoa sai dele com o valor errado; a partir daí acompanha a digitação.
+  const [visiveis, setVisiveis] = React.useState<ReadonlySet<string>>(() => new Set());
+  const [editandoONegocio, setEditandoONegocio] = React.useState(false);
+  const [confirmando, setConfirmando] = React.useState(false);
+  const [apagou, setApagou] = React.useState(false);
+
+  const erroDe = (chave: string) => (visiveis.has(chave) ? erros[chave] : undefined);
+  const sairDe = (chaves: string[]) => {
+    const comErro = chaves.filter((chave) => erros[chave] && !visiveis.has(chave));
+    if (comErro.length > 0) setVisiveis(new Set([...visiveis, ...comErro]));
+  };
+  const semErrosDosItens = () => setVisiveis((atual) => new Set([...atual].filter((chave) => !chave.startsWith('itens.'))));
+
+  // Qualquer toque da pessoa tira o "Pronto, apagamos tudo.".
+  const mudarNegocio = (parte: Partial<Negocio>) => {
+    setApagou(false);
+    negocio.mudar((atual) => ({ ...atual, ...parte }));
+  };
+  const mudarOrcamento = (atualizar: (atual: Orcamento) => Orcamento) => {
+    setApagou(false);
+    orcamento.mudar(atualizar);
+  };
+  const mudarItem = (indice: number, parte: Partial<Item>) =>
+    mudarOrcamento((atual) => ({ ...atual, itens: atual.itens.map((item, i) => (i === indice ? { ...item, ...parte } : item)) }));
+  const adicionarItem = () =>
+    mudarOrcamento((atual) => (atual.itens.length >= MAXIMO_DE_ITENS ? atual : { ...atual, itens: [...atual.itens, ITEM_VAZIO] }));
+  // Com um item só, remover o limpa: a lista nunca fica sem item.
+  const removerItem = (indice: number) => {
+    semErrosDosItens();
+    mudarOrcamento((atual) => ({
+      ...atual,
+      itens: atual.itens.length === 1 ? [ITEM_VAZIO] : atual.itens.filter((_, i) => i !== indice),
+    }));
+  };
+  const mudarDesconto = (desconto: Desconto) => mudarOrcamento((atual) => ({ ...atual, desconto }));
+  const mudarCliente = (parte: Partial<Cliente>) => mudarOrcamento((atual) => ({ ...atual, cliente: { ...atual.cliente, ...parte } }));
+
+  const sairDoItem = (indice: number | null) =>
+    sairDe(indice === null ? ['desconto'] : (['descricao', 'quantidade', 'valorCentavos'] as const).map((campo) => chaveDoItem(indice, campo)));
+
+  const novo = () => {
+    setApagou(false);
+    setVisiveis(new Set());
+    orcamento.mudar((atual) => novoOrcamento(atual, hojeEmIso()));
+    // As duas chaves ficam gravadas: o negócio segue o mesmo, o orçamento já é o novo.
+    negocio.gravarAgora();
+  };
+  const apagarTudo = () => {
+    negocio.apagar();
+    orcamento.apagar();
+    setVisiveis(new Set());
+    setEditandoONegocio(false);
+    setConfirmando(false);
+    setApagou(true);
+  };
+
+  const resumido = !editandoONegocio && negocio.guardado.nome.trim() !== '';
+
+  return (
+    <div className="flex min-h-screen flex-col bg-ui-surface text-ui-ink">
+      <Header ferramenta larguraDaFerramenta="larga" />
+
+      <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-5 px-5 pb-10 pt-2">
+        <div className="flex flex-col gap-2">
+          <h1 className="m-0 text-[28px] font-bold leading-[1.15] tracking-[-0.03em] text-ui-ink">Gerador de orçamento</h1>
+          <p className="m-0 text-base leading-normal text-ui-muted">
+            Monte o orçamento no celular e mande em PDF pelo WhatsApp. Grátis, sem cadastro e sem anúncio.
+          </p>
+        </div>
+
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2 lg:items-start lg:gap-6">
+          <div className="flex min-w-0 flex-col gap-5">
+            <BlocoDoNegocio
+              numero={1}
+              negocio={dadosDoNegocio}
+              resumido={resumido}
+              onEditar={() => setEditandoONegocio(true)}
+              onMudar={mudarNegocio}
+              erroDe={(campo) => erroDe(`negocio.${campo}`)}
+              onSair={(campo) => sairDe([`negocio.${campo}`])}
+              ajuda={AJUDA_DO_NEGOCIO}
+            />
+
+            <BlocoDoCliente
+              numero={2}
+              cliente={dados.cliente}
+              onMudar={mudarCliente}
+              erroDe={(campo) => erroDe(`cliente.${campo}`)}
+              onSair={(campo) => sairDe([`cliente.${campo}`])}
+            />
+
+            <Bloco numero={3} titulo="O que você vai fazer ou vender">
+              <ItensDoDocumento
+                itens={dados.itens}
+                onMudarItem={mudarItem}
+                onAdicionar={adicionarItem}
+                onRemover={removerItem}
+                desconto={dados.desconto}
+                onMudarDesconto={mudarDesconto}
+                totais={totais}
+                erroDe={erroDe}
+                onSair={sairDoItem}
+              />
+            </Bloco>
+
+            <BlocoDasCondicoes
+              numero={4}
+              orcamento={dados}
+              onMudar={(parte) => mudarOrcamento((atual) => ({ ...atual, ...parte }))}
+              onMudarNumero={(numero) => mudarOrcamento((atual) => trocarNumero(atual, numero))}
+            />
+
+            <section aria-label="Dados deste aparelho" className="flex flex-col gap-3">
+              <div className="flex flex-wrap gap-x-[22px] gap-y-1.5">
+                <Botao variante="link" onClick={novo}>
+                  Novo orçamento
+                </Botao>
+                {!confirmando && (
+                  <Botao variante="link" onClick={() => setConfirmando(true)}>
+                    Apagar tudo deste aparelho
+                  </Botao>
+                )}
+              </div>
+              {confirmando && (
+                <div className="flex max-w-[640px] flex-col gap-3 rounded-lg bg-ui-bg p-3.5">
+                  <p className="m-0 text-[15px] font-medium text-ui-ink">Apagar os dados do seu negócio e o orçamento deste aparelho?</p>
+                  <div className="flex gap-3">
+                    <Botao onClick={apagarTudo}>Sim, apagar</Botao>
+                    <Botao variante="contorno" autoFocus onClick={() => setConfirmando(false)}>
+                      Cancelar
+                    </Botao>
+                  </div>
+                </div>
+              )}
+              {apagou && (
+                <p role="status" className="m-0 text-sm font-medium text-ui-ok">
+                  Pronto, apagamos tudo.
+                </p>
+              )}
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <Footer />
+    </div>
+  );
+}
