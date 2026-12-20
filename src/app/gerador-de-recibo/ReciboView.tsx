@@ -178,7 +178,7 @@ export default function ReciboView({ children }: { children?: React.ReactNode })
                 atalho &&
                 !usouOAtalho && (
                   <div className="flex items-center justify-between gap-3 rounded-lg bg-ui-surface px-3.5 py-2.5">
-                    <p className="m-0 text-[13px] leading-[1.4] text-ui-ink">
+                    <p className="m-0 text-sm leading-[1.4] text-ui-ink">
                       Usar o último orçamento: nº {atalho.numero}, {atalho.pagador.nome.trim()}, {formatarReais(atalho.valorCentavos / 100)}
                     </p>
                     <Botao variante="contorno" retangular className="!min-h-9 !px-4 !text-sm" onClick={usarOAtalho}>
