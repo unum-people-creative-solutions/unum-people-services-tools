@@ -66,3 +66,11 @@ export function gravarAssinatura({ campos, modelo, cor, imagem }: AssinaturaGuar
     // Cota cheia ou armazenamento bloqueado: a pessoa segue usando a página, só não volta com os dados.
   }
 }
+
+export function apagarAssinatura(): void {
+  try {
+    window.localStorage.removeItem(CHAVE_DA_ASSINATURA);
+  } catch {
+    // ver `gravarAssinatura`
+  }
+}

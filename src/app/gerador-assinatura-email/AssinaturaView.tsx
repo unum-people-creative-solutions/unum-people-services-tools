@@ -4,6 +4,7 @@ import React from 'react';
 import { Header } from '../../components/Header';
 import { Footer } from '../../components/Footer';
 import { Bloco } from '../../components/ui/Bloco';
+import { Botao } from '../../components/ui/Botao';
 import { CampoDaAssinatura } from '../../components/assinatura/CampoDaAssinatura';
 import { Aparencia } from '../../components/assinatura/Aparencia';
 import { OndeColar } from '../../components/assinatura/OndeColar';
@@ -82,7 +83,7 @@ function useMudancas() {
 }
 
 export default function AssinaturaView({ children }: { children?: React.ReactNode }) {
-  const { campos, aparencia, guardado, mudarCampo, mudarAparencia } = useAssinatura();
+  const { campos, aparencia, guardado, mudarCampo, mudarAparencia, apagar } = useAssinatura();
   const { dados, erros } = React.useMemo(() => validarCampos(campos), [campos]);
   // O erro de um campo só aparece depois que a pessoa sai dele com o valor errado (S1 AC 8); a partir
   // daí acompanha a digitação.
@@ -90,6 +91,8 @@ export default function AssinaturaView({ children }: { children?: React.ReactNod
   // O endereço da imagem que não carregou na prévia: ele fica fora da assinatura (S1 AC 12).
   const [imagemQueFalhou, setImagemQueFalhou] = React.useState<string | null>(null);
   const [aviso, setAviso] = React.useState<{ texto: string; erro?: boolean } | null>(null);
+  const [confirmando, setConfirmando] = React.useState(false);
+  const [apagou, setApagou] = React.useState(false);
   const { marcar } = useMedicao('assinatura-email');
   const mudancas = useMudancas();
 
@@ -105,12 +108,23 @@ export default function AssinaturaView({ children }: { children?: React.ReactNod
   const digitar = (campo: NomeDoCampo, valor: string) => {
     mudancas.anotar();
     setAviso(null);
+    setApagou(false);
     mudarCampo(campo, valor);
   };
   const escolher = (parte: Partial<Escolhas>) => {
     mudancas.anotar();
     setAviso(null);
+    setApagou(false);
     mudarAparencia(parte);
+  };
+  const apagarTudo = () => {
+    mudancas.anotar();
+    apagar();
+    setErrosVisiveis(new Set());
+    setImagemQueFalhou(null);
+    setAviso(null);
+    setConfirmando(false);
+    setApagou(true);
   };
   const sair = (campo: NomeDoCampo) => {
     if (erros[campo] && !errosVisiveis.has(campo)) setErrosVisiveis(new Set(errosVisiveis).add(campo));
@@ -214,6 +228,29 @@ export default function AssinaturaView({ children }: { children?: React.ReactNod
             {html !== '' && <OndeColar />}
           </div>
         </div>
+
+        <section aria-label="Apagar dados" className="flex flex-col gap-3">
+          {confirmando ? (
+            <div className="flex max-w-[640px] flex-col gap-3 rounded-lg bg-ui-bg p-3.5">
+              <p className="m-0 text-[15px] font-medium text-ui-ink">Apagar tudo o que você digitou neste aparelho?</p>
+              <div className="flex gap-3">
+                <Botao onClick={apagarTudo}>Sim, apagar</Botao>
+                <Botao variante="contorno" autoFocus onClick={() => setConfirmando(false)}>
+                  Cancelar
+                </Botao>
+              </div>
+            </div>
+          ) : (
+            <Botao variante="link" onClick={() => setConfirmando(true)}>
+              Apagar o que eu digitei
+            </Botao>
+          )}
+          {apagou && (
+            <p role="status" className="m-0 text-sm font-medium text-ui-ok">
+              Pronto, apagamos tudo.
+            </p>
+          )}
+        </section>
 
         {children}
       </main>
