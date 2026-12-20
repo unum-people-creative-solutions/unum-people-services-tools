@@ -4,7 +4,7 @@ import { lerNegocioDoTexto, NEGOCIO_PADRAO } from '../negocio';
 const LOGO = { dataUrl: 'data:image/png;base64,iVBORw0KGgo=', largura: 400, altura: 120 };
 const ler = (valor: unknown) => lerNegocioDoTexto(typeof valor === 'string' ? valor : JSON.stringify(valor));
 
-describe('Leitura tolerante do negócio (S1 AC 16)', () => {
+describe('orcamento: leitura tolerante do negócio (S1 AC 16)', () => {
   it('[C41] o padrão é o do door 2: textos vazios e logo null', () => {
     expect(NEGOCIO_PADRAO).toEqual({ nome: '', documento: '', telefone: '', email: '', endereco: '', pix: '', logo: null });
     expect(lerNegocioDoTexto(null)).toEqual(NEGOCIO_PADRAO);
