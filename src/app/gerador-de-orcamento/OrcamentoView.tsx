@@ -29,7 +29,12 @@ import {
   oQueFalta,
   resumoDoOrcamento,
 } from '../../utils/orcamento/documento';
+import { cabeOAtalho, comOAtalho, lerAtalhoDoPreco, lerTextoDosPrecos } from '../../utils/orcamento/atalho';
+import { formatarReais } from '../../utils/numeros';
 import { tituloComNumero } from '../../utils/documentos/documento';
+
+// O aparelho não muda sozinho durante a visita: não há o que assinar.
+const semAssinatura = () => () => undefined;
 
 const AJUDA_DO_NEGOCIO = 'Fica guardado neste aparelho para os próximos orçamentos.';
 
@@ -38,6 +43,11 @@ export default function OrcamentoView() {
   const orcamento = useOrcamento();
   const dadosDoNegocio = negocio.estado;
   const dados = orcamento.estado;
+
+  // O preço do "Quanto cobrar" (`pricing_data`, só leitura): lido quando a página abre.
+  const textoDosPrecos = React.useSyncExternalStore(semAssinatura, lerTextoDosPrecos, () => null);
+  const atalho = React.useMemo(() => lerAtalhoDoPreco(textoDosPrecos), [textoDosPrecos]);
+  const [usouOAtalho, setUsouOAtalho] = React.useState(false);
 
   const erros = React.useMemo(() => errosDoOrcamento(dadosDoNegocio, dados), [dadosDoNegocio, dados]);
   const totais = React.useMemo(() => calcularTotais(dados.itens, dados.desconto), [dados.itens, dados.desconto]);
@@ -86,6 +96,11 @@ export default function OrcamentoView() {
       ...atual,
       itens: atual.itens.length === 1 ? [ITEM_VAZIO] : atual.itens.filter((_, i) => i !== indice),
     }));
+  };
+  const usarOAtalho = () => {
+    if (!atalho) return;
+    setUsouOAtalho(true);
+    mudarOrcamento((atual) => (cabeOAtalho(atual.itens) ? { ...atual, itens: comOAtalho(atual.itens, atalho) } : atual));
   };
   const mudarDesconto = (desconto: Desconto) => mudarOrcamento((atual) => ({ ...atual, desconto }));
   const mudarCliente = (parte: Partial<Cliente>) => mudarOrcamento((atual) => ({ ...atual, cliente: { ...atual.cliente, ...parte } }));
@@ -145,6 +160,16 @@ export default function OrcamentoView() {
             />
 
             <Bloco numero={3} titulo="O que você vai fazer ou vender">
+              {atalho && !usouOAtalho && cabeOAtalho(dados.itens) && (
+                <div className="flex items-center justify-between gap-3 rounded-lg bg-ui-surface px-3.5 py-2.5">
+                  <p className="m-0 text-sm leading-[1.45] text-ui-ink">
+                    Usar o preço do Quanto cobrar: {atalho.nome}, {formatarReais(atalho.precoCentavos / 100)}
+                  </p>
+                  <Botao variante="contorno" onClick={usarOAtalho}>
+                    Usar
+                  </Botao>
+                </div>
+              )}
               <ItensDoDocumento
                 itens={dados.itens}
                 onMudarItem={mudarItem}
