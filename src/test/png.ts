@@ -1,5 +1,5 @@
-// Só para testes: lê um PNG de 8 bits por canal (RGBA ou RGB), sem entrelaçamento, com o zlib do Node.
-import { inflateSync } from 'node:zlib';
+// Só para testes: lê um PNG de 8 bits por canal (RGBA ou RGB), sem entrelaçamento, e escreve um RGBA, com o zlib do Node.
+import { crc32, deflateSync, inflateSync } from 'node:zlib';
 
 export interface PngLido {
   largura: number;
@@ -71,4 +71,28 @@ export function lerPng(bytes: Uint8Array): PngLido {
       return [pixels[i], pixels[i + 1], pixels[i + 2], canais === 4 ? pixels[i + 3] : 255];
     },
   };
+}
+
+const blocoDoPng = (tipo: string, dados: Uint8Array): Buffer => {
+  const corpo = Buffer.concat([Buffer.from(tipo, 'latin1'), Buffer.from(dados)]);
+  const cabeca = Buffer.alloc(4);
+  cabeca.writeUInt32BE(dados.length);
+  const fim = Buffer.alloc(4);
+  fim.writeUInt32BE(crc32(corpo));
+  return Buffer.concat([cabeca, corpo, fim]);
+};
+
+/** Um PNG RGBA de 8 bits de verdade, com o pixel (x, y) dado pela função: para provar imagens com transparência. */
+export function pngRgba(largura: number, altura: number, pixel: (x: number, y: number) => [number, number, number, number]): Uint8Array {
+  const cru = Buffer.alloc(altura * (largura * 4 + 1));
+  for (let y = 0; y < altura; y++) {
+    for (let x = 0; x < largura; x++) cru.set(pixel(x, y), y * (largura * 4 + 1) + 1 + x * 4);
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(largura, 0);
+  ihdr.writeUInt32BE(altura, 4);
+  ihdr.set([8, 6, 0, 0, 0], 8);
+  return new Uint8Array(
+    Buffer.concat([Buffer.from(ASSINATURA), blocoDoPng('IHDR', ihdr), blocoDoPng('IDAT', deflateSync(cru)), blocoDoPng('IEND', new Uint8Array())]),
+  );
 }

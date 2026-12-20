@@ -46,13 +46,13 @@ export function oQueFalta(negocio: Negocio, orcamento: Orcamento): string[] {
 const reais = (centavos: number) => formatarReais(centavos / 100);
 
 /** "CNPJ 12.345.678/0001-90" ou "CPF 123.456.789-09"; nada se os dígitos não formam nenhum dos dois. */
-function linhaDoDocumento(digitos: string): string[] {
+export function linhaDoDocumento(digitos: string): string[] {
   if (digitos.length === 11) return [`CPF ${formatarDocumento(digitos)}`];
   if (digitos.length === 14) return [`CNPJ ${formatarDocumento(digitos)}`];
   return [];
 }
-const linhaDoWhatsapp = (digitos: string) => (digitos ? [`WhatsApp ${formatarWhatsapp(digitos)}`] : []);
-const seTiver = (texto: string) => (texto.trim() ? [texto.trim()] : []);
+export const linhaDoWhatsapp = (digitos: string) => (digitos ? [`WhatsApp ${formatarWhatsapp(digitos)}`] : []);
+export const seTiver = (texto: string) => (texto.trim() ? [texto.trim()] : []);
 
 /** O orçamento no formato do PDF (door 4 e door 5), com o texto como ele sai na página. */
 export function documentoDoOrcamento(negocio: Negocio, orcamento: Orcamento): DocumentoParaPdf {
