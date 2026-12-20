@@ -45,6 +45,12 @@ describe('orcamento: o guia e o convite (S4 AC 5 e 6)', () => {
     expect(detalhes.open).toBe(false);
   });
 
+  it('[C102] o título do recolhível leva a seta da captura, que o guia das outras ferramentas não tem', () => {
+    render(<Page />);
+    const resumo = screen.getByText('Como fazer um orçamento que o cliente aprova').closest('summary') as HTMLElement;
+    expect(resumo.querySelector('svg.lucide-chevron-down')).not.toBeNull();
+  });
+
   it('[C102] o guia é um Server Component e renderiza as 5 dicas exatas', () => {
     const fonte = readFileSync(path.join(process.cwd(), 'src/components/guias/GuiaOrcamento.tsx'), 'utf8');
     expect(fonte).not.toMatch(/['"]use client['"]/);

@@ -255,7 +255,7 @@ export default function OrcamentoView({ children }: { children?: React.ReactNode
         </div>
 
         {children && (
-          <Recolhivel titulo="Como fazer um orçamento que o cliente aprova" variante="cartao" onAbrir={() => marcar('guia')}>
+          <Recolhivel titulo="Como fazer um orçamento que o cliente aprova" variante="cartao" seta onAbrir={() => marcar('guia')}>
             <div>{children}</div>
           </Recolhivel>
         )}
