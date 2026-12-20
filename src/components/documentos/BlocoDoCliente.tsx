@@ -22,7 +22,13 @@ interface BlocoDoClienteProps {
 export function BlocoDoCliente({ numero, cliente, onMudar, erroDe, onSair }: BlocoDoClienteProps) {
   return (
     <Bloco numero={numero} titulo="Para quem é">
-      <CampoDoDocumento rotulo="Nome do cliente" valor={cliente.nome} onChange={(nome) => onMudar({ nome })} maxLength={80} />
+      <CampoDoDocumento
+        rotulo="Nome do cliente"
+        tipo="longo"
+        valor={cliente.nome}
+        onChange={(nome) => onMudar({ nome })}
+        maxLength={80}
+      />
       <CampoDoDocumento
         rotulo="WhatsApp do cliente (opcional)"
         valor={formatarWhatsapp(cliente.telefone)}
@@ -49,6 +55,7 @@ export function BlocoDoCliente({ numero, cliente, onMudar, erroDe, onSair }: Blo
           />
           <CampoDoDocumento
             rotulo="Endereço do cliente (opcional)"
+            tipo="longo"
             valor={cliente.endereco}
             onChange={(endereco) => onMudar({ endereco })}
             maxLength={LIMITE_DO_ENDERECO_DO_CLIENTE}

@@ -64,6 +64,7 @@ export function BlocoDasCondicoes({ numero, orcamento, onMudar, onMudarNumero }:
 
       <CampoDoDocumento
         rotulo="Condições de pagamento (opcional)"
+        tipo="longo"
         valor={orcamento.condicoes}
         onChange={(condicoes) => onMudar({ condicoes })}
         maxLength={LIMITES_DAS_CONDICOES.condicoes}
@@ -71,6 +72,7 @@ export function BlocoDasCondicoes({ numero, orcamento, onMudar, onMudarNumero }:
       />
       <CampoDoDocumento
         rotulo="Prazo de entrega (opcional)"
+        tipo="longo"
         valor={orcamento.prazo}
         onChange={(prazo) => onMudar({ prazo })}
         maxLength={LIMITES_DAS_CONDICOES.prazo}

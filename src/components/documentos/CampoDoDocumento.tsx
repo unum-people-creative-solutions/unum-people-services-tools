@@ -115,6 +115,7 @@ export function CampoDoDocumento({
           ref={refDoLongo}
           rows={1}
           maxLength={maxLength}
+          inputMode={inputMode}
           autoComplete={autoComplete}
           onChange={(e) => onChange(emUmaLinha(e.target.value))}
           onKeyDown={(e) => {

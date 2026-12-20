@@ -136,6 +136,7 @@ export function BlocoDoNegocio({ numero, negocio, resumido, onEditar, onMudar, e
         <>
           <CampoDoDocumento
             rotulo="Nome do negócio"
+            tipo="longo"
             valor={negocio.nome}
             onChange={(nome) => onMudar({ nome })}
             maxLength={LIMITES_DO_NEGOCIO.nome}
@@ -162,6 +163,7 @@ export function BlocoDoNegocio({ numero, negocio, resumido, onEditar, onMudar, e
           />
           <CampoDoDocumento
             rotulo="E-mail (opcional)"
+            tipo="longo"
             valor={negocio.email}
             onChange={(email) => onMudar({ email })}
             onBlur={() => onSair('email')}
@@ -172,6 +174,7 @@ export function BlocoDoNegocio({ numero, negocio, resumido, onEditar, onMudar, e
           />
           <CampoDoDocumento
             rotulo="Endereço (opcional)"
+            tipo="longo"
             valor={negocio.endereco}
             onChange={(endereco) => onMudar({ endereco })}
             maxLength={LIMITES_DO_NEGOCIO.endereco}
@@ -179,6 +182,7 @@ export function BlocoDoNegocio({ numero, negocio, resumido, onEditar, onMudar, e
           />
           <CampoDoDocumento
             rotulo="Chave Pix (opcional)"
+            tipo="longo"
             valor={negocio.pix}
             onChange={(pix) => onMudar({ pix })}
             maxLength={LIMITES_DO_NEGOCIO.pix}
