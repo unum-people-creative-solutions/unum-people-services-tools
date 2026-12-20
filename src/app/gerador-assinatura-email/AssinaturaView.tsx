@@ -5,6 +5,8 @@ import { Header } from '../../components/Header';
 import { Footer } from '../../components/Footer';
 import { Bloco } from '../../components/ui/Bloco';
 import { Botao } from '../../components/ui/Botao';
+import { Convite } from '../../components/ui/Convite';
+import { Recolhivel } from '../../components/ui/Recolhivel';
 import { CampoDaAssinatura } from '../../components/assinatura/CampoDaAssinatura';
 import { Aparencia } from '../../components/assinatura/Aparencia';
 import { OndeColar } from '../../components/assinatura/OndeColar';
@@ -93,7 +95,7 @@ export default function AssinaturaView({ children }: { children?: React.ReactNod
   const [aviso, setAviso] = React.useState<{ texto: string; erro?: boolean } | null>(null);
   const [confirmando, setConfirmando] = React.useState(false);
   const [apagou, setApagou] = React.useState(false);
-  const { marcar } = useMedicao('assinatura-email');
+  const { marcar, comecou } = useMedicao('assinatura-email');
   const mudancas = useMudancas();
 
   const imagemFalhou = dados.imagemUrl !== undefined && dados.imagemUrl === imagemQueFalhou;
@@ -102,16 +104,33 @@ export default function AssinaturaView({ children }: { children?: React.ReactNod
     [dados, aparencia, imagemFalhou],
   );
 
+  React.useEffect(() => {
+    marcar('visita');
+  }, [marcar]);
+
+  // O `resultado` conta quando a assinatura passa a existir depois do `comecou`: quem volta com a
+  // assinatura guardada não conta (o hook exige `comecou` antes), e quem apaga o nome e o digita de novo
+  // faz a assinatura existir outra vez.
+  const temAssinatura = html !== '';
+  const tinhaAssinatura = React.useRef(temAssinatura);
+  React.useEffect(() => {
+    if (temAssinatura && !tinhaAssinatura.current && comecou) marcar('resultado');
+    tinhaAssinatura.current = temAssinatura;
+  }, [temAssinatura, comecou, marcar]);
+
   // "Outras redes" abre sozinho quando o aparelho devolve uma delas preenchida (S1 AC 4).
   const outrasGuardadas = guardado !== null && OUTRAS_REDES.some((rede) => guardado.campos[rede].trim() !== '');
 
+  // Campo ou escolha: qualquer toque da pessoa começa (restaurar do aparelho não passa por aqui).
   const digitar = (campo: NomeDoCampo, valor: string) => {
+    marcar('comecou');
     mudancas.anotar();
     setAviso(null);
     setApagou(false);
     mudarCampo(campo, valor);
   };
   const escolher = (parte: Partial<Escolhas>) => {
+    marcar('comecou');
     mudancas.anotar();
     setAviso(null);
     setApagou(false);
@@ -252,7 +271,18 @@ export default function AssinaturaView({ children }: { children?: React.ReactNod
           )}
         </section>
 
-        {children}
+        {children && (
+          <Recolhivel titulo="Como usar a sua assinatura" variante="cartao" onAbrir={() => marcar('guia')}>
+            <div>{children}</div>
+          </Recolhivel>
+        )}
+
+        <Convite
+          texto="Quer pôr na assinatura o link de uma página do seu negócio? Crie a sua."
+          link="Criar minha página"
+          href="https://unumpeople.app/?utm_source=tools&utm_medium=convite&utm_campaign=assinatura-email"
+          onClick={() => marcar('convite')}
+        />
       </main>
 
       <Footer />
