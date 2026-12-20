@@ -30,7 +30,7 @@ describe('orcamento: total da linha e subtotal (S1 AC 9)', () => {
   });
 });
 
-describe('Desconto e total (S1 AC 10)', () => {
+describe('orcamento: desconto e total (S1 AC 10)', () => {
   const itens = (centavos: number) => [{ quantidade: 1, valorCentavos: centavos }];
 
   it('[C19] 10% sobre R$ 389,90 dá desconto de R$ 38,99 e total de R$ 350,91', () => {
