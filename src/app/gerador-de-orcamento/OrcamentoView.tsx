@@ -6,6 +6,8 @@ import { Footer } from '../../components/Footer';
 import { Botao } from '../../components/ui/Botao';
 import { BarraDoResultado } from '../../components/ui/BarraDoResultado';
 import { Bloco } from '../../components/ui/Bloco';
+import { Convite } from '../../components/ui/Convite';
+import { Recolhivel } from '../../components/ui/Recolhivel';
 import { BlocoDoCliente } from '../../components/documentos/BlocoDoCliente';
 import { BlocoDoNegocio } from '../../components/documentos/BlocoDoNegocio';
 import { ItensDoDocumento } from '../../components/documentos/ItensDoDocumento';
@@ -41,7 +43,7 @@ const semAssinatura = () => () => undefined;
 const ID_DA_AREA = 'seu-orcamento';
 const AJUDA_DO_NEGOCIO = 'Fica guardado neste aparelho para os próximos orçamentos.';
 
-export default function OrcamentoView() {
+export default function OrcamentoView({ children }: { children?: React.ReactNode }) {
   const negocio = useNegocio();
   const orcamento = useOrcamento();
   const dadosDoNegocio = negocio.estado;
@@ -54,11 +56,21 @@ export default function OrcamentoView() {
 
   const erros = React.useMemo(() => errosDoOrcamento(dadosDoNegocio, dados), [dadosDoNegocio, dados]);
   const totais = React.useMemo(() => calcularTotais(dados.itens, dados.desconto), [dados.itens, dados.desconto]);
-  const { marcar } = useMedicao('orcamento');
+  const { marcar, comecou } = useMedicao('orcamento');
+  React.useEffect(() => {
+    marcar('visita');
+  }, [marcar]);
 
   // O PDF: só com o orçamento pronto, desenhado 600 ms depois da última mudança.
   const falta = React.useMemo(() => oQueFalta(dadosDoNegocio, dados), [dadosDoNegocio, dados]);
   const pronto = falta.length === 0;
+  // O `resultado` conta quando o orçamento passa a estar pronto depois do `comecou`: quem volta com o
+  // orçamento pronto guardado não conta.
+  const estavaPronto = React.useRef(pronto);
+  React.useEffect(() => {
+    if (pronto && !estavaPronto.current && comecou) marcar('resultado');
+    estavaPronto.current = pronto;
+  }, [pronto, comecou, marcar]);
   const documento = React.useMemo(
     () => (pronto ? documentoDoOrcamento(dadosDoNegocio, dados) : null),
     [pronto, dadosDoNegocio, dados],
@@ -82,10 +94,12 @@ export default function OrcamentoView() {
 
   // Qualquer toque da pessoa tira o "Pronto, apagamos tudo.".
   const mudarNegocio = (parte: Partial<Negocio>) => {
+    marcar('comecou');
     setApagou(false);
     negocio.mudar((atual) => ({ ...atual, ...parte }));
   };
   const mudarOrcamento = (atualizar: (atual: Orcamento) => Orcamento) => {
+    marcar('comecou');
     setApagou(false);
     orcamento.mudar(atualizar);
   };
@@ -239,6 +253,19 @@ export default function OrcamentoView() {
             </Bloco>
           </div>
         </div>
+
+        {children && (
+          <Recolhivel titulo="Como fazer um orçamento que o cliente aprova" variante="cartao" onAbrir={() => marcar('guia')}>
+            <div>{children}</div>
+          </Recolhivel>
+        )}
+
+        <Convite
+          texto="Quer que o cliente encontre seus serviços e preços antes de pedir orçamento? Crie a sua página."
+          link="Criar minha página"
+          href="https://unumpeople.app/?utm_source=tools&utm_medium=convite&utm_campaign=orcamento"
+          onClick={() => marcar('convite')}
+        />
       </main>
 
       <BarraDoResultado rotulo="Total" valor={valorDaBarra} alvoId={ID_DA_AREA} />
