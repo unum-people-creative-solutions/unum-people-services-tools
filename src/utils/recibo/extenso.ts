@@ -1,6 +1,19 @@
-// O valor por extenso do recibo (S1 AC 5): de R$ 0,01 a R$ 9.999.999,99, em reais e centavos. Função pura.
+// O valor por extenso do recibo (S1 AC 5): de R$ 0,01 a R$ 9.999.999,99, em reais e centavos. E a data por
+// extenso do local e data (S2 AC 5). Funções puras.
 
+import { ehDataIso } from '../documentos/datas';
 import { VALOR_MAXIMO_EM_CENTAVOS } from '../documentos/validacao';
+
+const MESES = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+];
+
+/** "19 de dezembro de 2026" para "2026-12-19", com "1º" no primeiro dia; vazio quando não é uma data. */
+export function dataPorExtenso(iso: string): string {
+  if (!ehDataIso(iso)) return '';
+  const [ano, mes, dia] = iso.split('-').map(Number);
+  return `${dia === 1 ? '1º' : dia} de ${MESES[mes - 1]} de ${ano}`;
+}
 
 const DE_1_A_19 = [
   '', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze',
