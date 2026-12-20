@@ -6,10 +6,14 @@ import { Footer } from '../../components/Footer';
 import { Bloco } from '../../components/ui/Bloco';
 import { CampoDaAssinatura } from '../../components/assinatura/CampoDaAssinatura';
 import { Aparencia } from '../../components/assinatura/Aparencia';
+import { OndeColar } from '../../components/assinatura/OndeColar';
 import { PreviaDaAssinatura } from '../../components/assinatura/PreviaDaAssinatura';
 import { useAssinatura } from '../../hooks/useAssinatura';
+import { useMedicao } from '../../hooks/useMedicao';
 import { LIMITES, MENSAGENS, validarCampos, type NomeDoCampo } from '../../utils/assinatura/campos';
+import { copiarAssinatura, copiarCodigoHtml } from '../../utils/assinatura/copiar';
 import { montarAssinatura, type Aparencia as Escolhas } from '../../utils/assinatura/html';
+import { textoDaAssinatura } from '../../utils/assinatura/texto';
 
 const OUTRAS_REDES = ['facebook', 'linkedin', 'tiktok', 'youtube'] as const;
 
@@ -52,8 +56,30 @@ const IMAGEM_DA_INTERNET: DefinicaoDoCampo = {
   inputMode: 'url',
 };
 
+const COPIADA = 'Assinatura copiada. Agora cole no seu e-mail.';
+const CODIGO_COPIADO = 'Código HTML copiado.';
+const NAO_COPIOU = 'Não conseguimos copiar. Selecione a assinatura na prévia e copie com Ctrl+C. No celular, toque e segure.';
+const NAO_COPIOU_O_CODIGO = 'Não conseguimos copiar o código HTML. Tente de novo.';
+
 const AJUDA_DA_IMAGEM =
   'Cole o endereço de uma imagem que já está na internet, como o logo do seu site. Ele começa com https://.';
+
+/**
+ * Conta as mudanças do formulário. A cópia anota quantas havia ao começar: se o número mudou quando ela
+ * termina, o aviso de cópia já não vale (S2 AC 4).
+ */
+function useMudancas() {
+  const contagem = React.useRef(0);
+  return React.useMemo(
+    () => ({
+      anotar: () => {
+        contagem.current += 1;
+      },
+      atual: () => contagem.current,
+    }),
+    [],
+  );
+}
 
 export default function AssinaturaView({ children }: { children?: React.ReactNode }) {
   const { campos, aparencia, guardado, mudarCampo, mudarAparencia } = useAssinatura();
@@ -63,7 +89,9 @@ export default function AssinaturaView({ children }: { children?: React.ReactNod
   const [errosVisiveis, setErrosVisiveis] = React.useState<ReadonlySet<NomeDoCampo>>(() => new Set());
   // O endereço da imagem que não carregou na prévia: ele fica fora da assinatura (S1 AC 12).
   const [imagemQueFalhou, setImagemQueFalhou] = React.useState<string | null>(null);
-  const [aviso, setAviso] = React.useState<string | null>(null);
+  const [aviso, setAviso] = React.useState<{ texto: string; erro?: boolean } | null>(null);
+  const { marcar } = useMedicao('assinatura-email');
+  const mudancas = useMudancas();
 
   const imagemFalhou = dados.imagemUrl !== undefined && dados.imagemUrl === imagemQueFalhou;
   const html = React.useMemo(
@@ -75,10 +103,12 @@ export default function AssinaturaView({ children }: { children?: React.ReactNod
   const outrasGuardadas = guardado !== null && OUTRAS_REDES.some((rede) => guardado.campos[rede].trim() !== '');
 
   const digitar = (campo: NomeDoCampo, valor: string) => {
+    mudancas.anotar();
     setAviso(null);
     mudarCampo(campo, valor);
   };
   const escolher = (parte: Partial<Escolhas>) => {
+    mudancas.anotar();
     setAviso(null);
     mudarAparencia(parte);
   };
@@ -86,13 +116,22 @@ export default function AssinaturaView({ children }: { children?: React.ReactNod
     if (erros[campo] && !errosVisiveis.has(campo)) setErrosVisiveis(new Set(errosVisiveis).add(campo));
   };
 
+  // Depois de copiar: o aviso (se nada mudou no formulário enquanto a cópia andava) e a medição.
+  const depoisDeCopiar = (copiou: boolean, antes: number, sucesso: string, falha: string) => {
+    if (copiou) marcar('baixou');
+    if (antes !== mudancas.atual()) return;
+    setAviso(copiou ? { texto: sucesso } : { texto: falha, erro: true });
+  };
+
+  const copiarAssinaturaPronta = async (alvo: HTMLElement | null) => {
+    const antes = mudancas.atual();
+    const copiou = await copiarAssinatura({ html, texto: textoDaAssinatura(dados), alvo });
+    depoisDeCopiar(copiou, antes, COPIADA, NAO_COPIOU);
+  };
+
   const copiarHtml = async () => {
-    try {
-      await navigator.clipboard.writeText(html);
-    } catch {
-      return;
-    }
-    setAviso('Código HTML copiado.');
+    const antes = mudancas.atual();
+    depoisDeCopiar(await copiarCodigoHtml(html), antes, CODIGO_COPIADO, NAO_COPIOU_O_CODIGO);
   };
 
   const erroDe = (campo: NomeDoCampo) => (errosVisiveis.has(campo) ? erros[campo] : undefined);
@@ -164,7 +203,7 @@ export default function AssinaturaView({ children }: { children?: React.ReactNod
           <div className="flex min-w-0 flex-col gap-5">
             <PreviaDaAssinatura
               html={html}
-              onCopiarAssinatura={() => undefined}
+              onCopiarAssinatura={copiarAssinaturaPronta}
               onCopiarHtml={copiarHtml}
               aviso={aviso}
               onImagemFalhou={(endereco) => {
@@ -172,6 +211,7 @@ export default function AssinaturaView({ children }: { children?: React.ReactNod
                 if (endereco === dados.imagemUrl) setImagemQueFalhou(endereco);
               }}
             />
+            {html !== '' && <OndeColar />}
           </div>
         </div>
 

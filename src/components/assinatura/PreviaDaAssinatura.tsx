@@ -6,10 +6,11 @@ import { Botao } from '../ui/Botao';
 interface PreviaDaAssinaturaProps {
   /** O HTML do door 2, ou o texto vazio quando ainda não há assinatura. */
   html: string;
-  onCopiarAssinatura: () => void;
+  /** Recebe a assinatura da prévia, que é o que se seleciona quando a cópia moderna não funciona. */
+  onCopiarAssinatura: (assinatura: HTMLElement | null) => void;
   onCopiarHtml: () => void;
-  /** Aviso depois de copiar ("Código HTML copiado."). */
-  aviso: string | null;
+  /** Aviso depois de copiar: o de sucesso ("Código HTML copiado.") ou o de falha (`erro`). */
+  aviso: { texto: string; erro?: boolean } | null;
   /** Uma imagem da assinatura não carregou: o endereço dela (S1 AC 12). */
   onImagemFalhou: (endereco: string) => void;
 }
@@ -21,6 +22,7 @@ interface PreviaDaAssinaturaProps {
 export function PreviaDaAssinatura({ html, onCopiarAssinatura, onCopiarHtml, aviso, onImagemFalhou }: PreviaDaAssinaturaProps) {
   const idDoTitulo = React.useId();
   const corpo = React.useRef<HTMLDivElement>(null);
+  const assinatura = React.useRef<HTMLDivElement>(null);
   const avisarFalha = React.useRef(onImagemFalhou);
   React.useEffect(() => {
     avisarFalha.current = onImagemFalhou;
@@ -59,7 +61,7 @@ export function PreviaDaAssinatura({ html, onCopiarAssinatura, onCopiarHtml, avi
             <>
               <p className="m-0 mb-3 [font-family:Arial,sans-serif]">Olá, Marcos! Segue o orçamento que combinamos.</p>
               <p className="m-0 mb-3 [font-family:Arial,sans-serif]">Abraço,</p>
-              <div data-testid="assinatura" dangerouslySetInnerHTML={{ __html: html }} />
+              <div ref={assinatura} data-testid="assinatura" dangerouslySetInnerHTML={{ __html: html }} />
             </>
           ) : (
             <p className="m-0 px-3 py-7 text-center text-[14.5px] text-ui-muted">Sua assinatura aparece aqui. Comece pelo seu nome.</p>
@@ -67,7 +69,7 @@ export function PreviaDaAssinatura({ html, onCopiarAssinatura, onCopiarHtml, avi
         </div>
       </div>
 
-      <Botao className="w-full gap-2" disabled={!pronta} onClick={onCopiarAssinatura}>
+      <Botao className="w-full gap-2" disabled={!pronta} onClick={() => onCopiarAssinatura(assinatura.current)}>
         Copiar assinatura
       </Botao>
       <Botao variante="contorno" className="w-full gap-2" disabled={!pronta} onClick={onCopiarHtml}>
@@ -77,10 +79,15 @@ export function PreviaDaAssinatura({ html, onCopiarAssinatura, onCopiarHtml, avi
       {/* Fica sempre na página: leitor de tela só anuncia mudança numa região que já existia. Vazia, não
           ocupa o espaço entre os itens da caixa. */}
       <div role="status" className="empty:-mt-3.5">
-        {aviso && (
-          <p className="m-0 rounded-lg bg-ui-ok-bg px-3 py-2.5 text-[14.5px] font-medium text-ui-ok">{aviso}</p>
+        {aviso && !aviso.erro && (
+          <p className="m-0 rounded-lg bg-ui-ok-bg px-3 py-2.5 text-[14.5px] font-medium text-ui-ok">{aviso.texto}</p>
         )}
       </div>
+      {aviso?.erro && (
+        <p role="alert" className="m-0 rounded-lg bg-ui-erro-bg px-3 py-2.5 text-[14.5px] font-medium text-ui-erro">
+          {aviso.texto}
+        </p>
+      )}
     </section>
   );
 }
