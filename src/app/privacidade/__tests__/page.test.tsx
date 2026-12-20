@@ -67,12 +67,27 @@ describe('Política de Privacidade', () => {
     expect(texto).toContain('para os dados delas basta limpar os dados do navegador');
   });
 
+  it('[C96] fala da assinatura de e-mail: o que fica guardado, o que contamos e a imagem da internet', () => {
+    render(<PrivacyPage />);
+    const guardado = screen.getByRole('heading', { level: 2, name: 'O que fica guardado no seu aparelho' }).closest('section') as HTMLElement;
+    const itens = Array.from(guardado.querySelectorAll('li')).map((li) => li.textContent);
+    expect(itens).toContain(
+      'a última assinatura de e-mail que você montou, com o que digitou. Para apagar, use o botão "Apagar o que eu digitei" no gerador de assinatura;',
+    );
+    expect(textoDaPagina()).toContain('copia uma assinatura de e-mail');
+    const contamos = screen.getByRole('heading', { level: 2, name: 'O que contamos' }).closest('section') as HTMLElement;
+    expect(contamos.textContent).toContain('copia uma assinatura de e-mail');
+    expect(guardado.textContent).toContain(
+      'Se você usar uma imagem da internet na assinatura, o seu navegador a carrega do endereço que você informou.',
+    );
+  });
+
   it('conta o uso sem saber quem usou (R-MU-5)', () => {
     render(<PrivacyPage />);
     const texto = textoDaPagina();
     expect(texto).toContain('Contamos só quantas vezes as ferramentas são usadas, sem saber quem usou.');
     expect(texto).toContain(
-      'Para saber se as ferramentas ajudam, contamos quantas vezes cada uma é aberta, usada até o resultado, quantas vezes alguém baixa, compartilha ou imprime um QR code, copia ou testa um link do WhatsApp e quantas vezes alguém clica nos links para a Unum People. É só uma soma por dia: não guardamos quem foi, nem o seu endereço IP, nem o que você digitou nas ferramentas, e não usamos cookies.',
+      'Para saber se as ferramentas ajudam, contamos quantas vezes cada uma é aberta, usada até o resultado, quantas vezes alguém baixa, compartilha ou imprime um QR code, copia ou testa um link do WhatsApp, copia uma assinatura de e-mail e quantas vezes alguém clica nos links para a Unum People. É só uma soma por dia: não guardamos quem foi, nem o seu endereço IP, nem o que você digitou nas ferramentas, e não usamos cookies.',
     );
   });
 
@@ -106,13 +121,15 @@ const TEXTO_APROVADO = [
   'os serviços que você cadastra em "Quais serviços compensam";',
   'o último QR code que você criou, com o que digitou (inclusive a chave Pix). O logo não fica guardado. Para apagar, use o botão "Apagar o que eu digitei" no gerador;',
   'o último link do WhatsApp que você criou, com o número e a mensagem. Para apagar, use o botão "Apagar o que eu digitei" no gerador de link;',
+  'a última assinatura de e-mail que você montou, com o que digitou. Para apagar, use o botão "Apagar o que eu digitei" no gerador de assinatura;',
   'os custos e valores do simulador de preço.',
   'A calculadora de anúncios não guarda nada: ao fechar a página, os números somem.',
   'Esses dados ficam só neste aparelho e neste navegador. Para apagar, limpe os dados de navegação do seu navegador.',
+  'Se você usar uma imagem da internet na assinatura, o seu navegador a carrega do endereço que você informou.',
   'Se você criar uma conta ou entrar, o login usa a conta da Unum People, a mesma dos outros produtos. O Tools guarda neste aparelho só o seu e-mail, o token do login e a conta escolhida. O botão "Sair" apaga esses dados do aparelho.',
   'Para criar a conta, a página de cadastro envia à Unum People o seu nome, o seu e-mail e o aceite dos termos de uso. Ela também carrega o Turnstile, da Cloudflare, que confere o navegador para saber que você não é um robô.',
   'O que contamos',
-  'Para saber se as ferramentas ajudam, contamos quantas vezes cada uma é aberta, usada até o resultado, quantas vezes alguém baixa, compartilha ou imprime um QR code, copia ou testa um link do WhatsApp e quantas vezes alguém clica nos links para a Unum People. É só uma soma por dia: não guardamos quem foi, nem o seu endereço IP, nem o que você digitou nas ferramentas, e não usamos cookies.',
+  'Para saber se as ferramentas ajudam, contamos quantas vezes cada uma é aberta, usada até o resultado, quantas vezes alguém baixa, compartilha ou imprime um QR code, copia ou testa um link do WhatsApp, copia uma assinatura de e-mail e quantas vezes alguém clica nos links para a Unum People. É só uma soma por dia: não guardamos quem foi, nem o seu endereço IP, nem o que você digitou nas ferramentas, e não usamos cookies.',
   'O que a hospedagem registra',
   'Como qualquer site, a empresa que hospeda estas páginas (Netlify) registra dados técnicos de acesso, como endereço IP, navegador e página visitada, para manter o site no ar e seguro. Não usamos esses registros para identificar você nem para publicidade.',
   'Seus direitos',
