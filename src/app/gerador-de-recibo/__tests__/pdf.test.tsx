@@ -430,12 +430,11 @@ describe('recibo: a assinatura que vai para o PDF (S1 AC 8)', () => {
 });
 
 describe('recibo: o botão de compartilhar (S2 AC 8)', () => {
-  it('[C73] com canShare verdadeiro, "Compartilhar PDF" aparece como botão principal, antes dos outros dois', async () => {
+  it('[C73] com canShare verdadeiro, "Compartilhar PDF" aparece antes dos outros dois (o destaque de principal é desenho: as fotos do C26 e do C88)', async () => {
     comCompartilhar(true);
     await abrirComPdfPronto();
     const nomes = within(area()).getAllByRole('button').map((b) => b.textContent);
     expect(nomes.slice(0, 3)).toEqual(['Compartilhar PDF', 'Baixar PDF', 'Mandar resumo no WhatsApp']);
-    expect(botaoDaArea('Compartilhar PDF').className).not.toBe(botaoDaArea('Baixar PDF').className);
     expect(canShare.mock.calls[0]?.[0]?.files?.[0]?.type).toBe('application/pdf');
   });
 
