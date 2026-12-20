@@ -183,7 +183,7 @@ export default function OrcamentoView({ children }: { children?: React.ReactNode
                   <p className="m-0 text-[13px] leading-[1.4] text-ui-ink">
                     Usar o preço do Quanto cobrar: {atalho.nome}, {formatarReais(atalho.precoCentavos / 100)}
                   </p>
-                  <Botao variante="contorno" className="!min-h-9 !px-4 !text-sm" onClick={usarOAtalho}>
+                  <Botao variante="contorno" retangular className="!min-h-9 !px-4 !text-sm" onClick={usarOAtalho}>
                     Usar
                   </Botao>
                 </div>
@@ -237,8 +237,8 @@ export default function OrcamentoView({ children }: { children?: React.ReactNode
                   <div className="flex max-w-[640px] flex-col gap-3 rounded-lg bg-ui-bg p-3.5">
                     <p className="m-0 text-[15px] font-medium text-ui-ink">Apagar os dados do seu negócio e o orçamento deste aparelho?</p>
                     <div className="flex gap-3">
-                      <Botao onClick={apagarTudo}>Sim, apagar</Botao>
-                      <Botao variante="contorno" autoFocus onClick={() => setConfirmando(false)}>
+                      <Botao retangular onClick={apagarTudo}>Sim, apagar</Botao>
+                      <Botao variante="contorno" retangular autoFocus onClick={() => setConfirmando(false)}>
                         Cancelar
                       </Botao>
                     </div>

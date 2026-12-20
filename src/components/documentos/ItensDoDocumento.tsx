@@ -55,7 +55,7 @@ export function ItensDoDocumento({
   erroDe,
   onSair,
 }: ItensDoDocumentoProps) {
-  const descricoes = React.useRef<(HTMLInputElement | null)[]>([]);
+  const descricoes = React.useRef<(HTMLInputElement | HTMLTextAreaElement | null)[]>([]);
   // "Adicionar item" põe o foco na descrição do item novo, que só existe no render seguinte.
   const [pedidosDeFoco, setPedidosDeFoco] = React.useState(0);
   React.useEffect(() => {
@@ -84,6 +84,7 @@ export function ItensDoDocumento({
             </div>
             <CampoDoDocumento
               rotulo="Descrição"
+              tipo="longo"
               valor={item.descricao}
               onChange={(descricao) => onMudarItem(i, { descricao })}
               maxLength={LIMITE_DA_DESCRICAO}
@@ -117,6 +118,7 @@ export function ItensDoDocumento({
       <div className="flex flex-col gap-1.5">
         <Botao
           variante="contorno"
+          retangular
           disabled={cheio}
           onClick={() => {
             onAdicionar();

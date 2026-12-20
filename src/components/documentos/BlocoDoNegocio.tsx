@@ -87,12 +87,13 @@ function LogoDoNegocio({ negocio, onMudar }: Pick<BlocoDoNegocioProps, 'negocio'
         <div className="flex items-center gap-3">
           <Marca negocio={negocio} tamanho="campos" />
           <div className="flex flex-wrap gap-2">
-            <Botao variante="contorno" className="min-h-10 px-3.5 text-sm" onClick={() => entrada.current?.click()}>
+            <Botao variante="contorno" retangular className="!min-h-10 !px-3.5 !text-sm" onClick={() => entrada.current?.click()}>
               Trocar logo
             </Botao>
             <Botao
               variante="contorno"
-              className="min-h-10 px-3.5 text-sm"
+              retangular
+              className="!min-h-10 !px-3.5 !text-sm"
               onClick={() => {
                 setErro(null);
                 onMudar({ logo: null });
@@ -103,7 +104,7 @@ function LogoDoNegocio({ negocio, onMudar }: Pick<BlocoDoNegocioProps, 'negocio'
           </div>
         </div>
       ) : (
-        <Botao variante="contorno" onClick={() => entrada.current?.click()}>
+        <Botao variante="contorno" retangular onClick={() => entrada.current?.click()}>
           Escolher logo (opcional)
         </Botao>
       )}
@@ -127,7 +128,7 @@ export function BlocoDoNegocio({ numero, negocio, resumido, onEditar, onMudar, e
             <strong className="truncate text-[15px] font-semibold text-ui-ink">{negocio.nome}</strong>
             {negocio.telefone !== '' && <small className="text-[13px] text-ui-muted">{formatarWhatsapp(negocio.telefone)}</small>}
           </div>
-          <Botao variante="contorno" className="min-h-10 flex-none px-3.5 text-sm" onClick={onEditar}>
+          <Botao variante="contorno" retangular className="!min-h-10 flex-none !px-3.5 !text-sm" onClick={onEditar}>
             Editar
           </Botao>
         </div>

@@ -102,12 +102,13 @@ export function AcoesDoPdf({ pdf, titulo, resumo, linkDoResumo, aoEnviar }: Acoe
   return (
     <div className="flex flex-col gap-2.5">
       {podeCompartilhar && (
-        <Botao className="w-full" disabled={pdf.situacao !== 'pronto' || compartilhando} onClick={compartilhar}>
+        <Botao retangular className="w-full" disabled={pdf.situacao !== 'pronto' || compartilhando} onClick={compartilhar}>
           {preparando ? PREPARANDO : 'Compartilhar PDF'}
         </Botao>
       )}
       <Botao
         variante={podeCompartilhar ? 'contorno' : 'principal'}
+        retangular
         className="w-full"
         disabled={faltando || preparando}
         onClick={baixar}
@@ -116,6 +117,7 @@ export function AcoesDoPdf({ pdf, titulo, resumo, linkDoResumo, aoEnviar }: Acoe
       </Botao>
       <Botao
         variante="contorno"
+        retangular
         className="w-full !border-ui-ok !text-ui-ok hover:!border-ui-ok"
         disabled={faltando}
         onClick={mandarResumo}
