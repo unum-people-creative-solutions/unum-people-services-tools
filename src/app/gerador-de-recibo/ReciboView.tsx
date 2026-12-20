@@ -8,6 +8,8 @@ import { BarraDoResultado } from '../../components/ui/BarraDoResultado';
 import { BlocoDoCliente, type TextosDoCliente } from '../../components/documentos/BlocoDoCliente';
 import { BlocoDoNegocio } from '../../components/documentos/BlocoDoNegocio';
 import { Bloco } from '../../components/ui/Bloco';
+import { Convite } from '../../components/ui/Convite';
+import { Recolhivel } from '../../components/ui/Recolhivel';
 import { BlocoDaAssinatura } from '../../components/recibo/BlocoDaAssinatura';
 import { BlocoDoPagamento } from '../../components/recibo/BlocoDoPagamento';
 import { AcoesDoPdf } from '../../components/documentos/AcoesDoPdf';
@@ -44,7 +46,7 @@ const TEXTOS_DE_QUEM_PAGOU: TextosDoCliente = {
   endereco: 'Endereço de quem pagou (opcional)',
 };
 
-export default function ReciboView() {
+export default function ReciboView({ children }: { children?: React.ReactNode }) {
   const negocio = useNegocio();
   const recibo = useRecibo();
   const dadosDoNegocio = negocio.estado;
@@ -56,7 +58,10 @@ export default function ReciboView() {
   const [assinatura, setAssinatura] = React.useState<Assinatura | null>(null);
   const [quadro, setQuadro] = React.useState(0);
 
-  const { marcar } = useMedicao('recibo');
+  const { marcar, comecou } = useMedicao('recibo');
+  React.useEffect(() => {
+    marcar('visita');
+  }, [marcar]);
 
   // O último orçamento (`tools-orcamento:v1`, só leitura): lido quando a página abre.
   const textoDoOrcamento = React.useSyncExternalStore(semAssinatura, lerTextoDoOrcamento, () => null);
@@ -70,6 +75,13 @@ export default function ReciboView() {
     () => (pronto ? documentoDoRecibo(dadosDoNegocio, dados, assinatura) : null),
     [pronto, dadosDoNegocio, dados, assinatura],
   );
+  // O `resultado` conta quando o recibo passa a estar pronto depois do `comecou`: quem volta com o recibo
+  // pronto guardado não conta.
+  const estavaPronto = React.useRef(pronto);
+  React.useEffect(() => {
+    if (pronto && !estavaPronto.current && comecou) marcar('resultado');
+    estavaPronto.current = pronto;
+  }, [pronto, comecou, marcar]);
   const pdf = usePdfPronto(documento, nomeDoArquivoDoRecibo(dados.numero, dados.pagador.nome));
   const valorDaBarra = dados.valorCentavos > 0 ? formatarReais(dados.valorCentavos / 100) : 'Falta pouco';
   const resumo = pronto ? resumoDoRecibo(dadosDoNegocio, dados) : '';
@@ -88,10 +100,12 @@ export default function ReciboView() {
 
   // Qualquer toque da pessoa tira o "Pronto, apagamos tudo.".
   const mudarNegocio = (parte: Partial<Negocio>) => {
+    marcar('comecou');
     setApagou(false);
     negocio.mudar((atual) => ({ ...atual, ...parte }));
   };
   const mudarRecibo = (atualizar: (atual: Recibo) => Recibo) => {
+    marcar('comecou');
     setApagou(false);
     recibo.mudar(atualizar);
   };
@@ -189,7 +203,10 @@ export default function ReciboView() {
               numero={4}
               assinante={dados.assinante}
               onMudarAssinante={(assinante) => mudarRecibo((atual) => ({ ...atual, assinante }))}
-              onAssinar={setAssinatura}
+              onAssinar={(nova) => {
+                if (nova) marcar('comecou');
+                setAssinatura(nova);
+              }}
             />
           </div>
 
@@ -239,6 +256,19 @@ export default function ReciboView() {
             </Bloco>
           </div>
         </div>
+
+        {children && (
+          <Recolhivel titulo="Como fazer um recibo que vale" variante="cartao" seta onAbrir={() => marcar('guia')}>
+            <div>{children}</div>
+          </Recolhivel>
+        )}
+
+        <Convite
+          texto="Quer que novos clientes te achem e te chamem no WhatsApp? Crie a página do seu negócio."
+          link="Criar minha página"
+          href="https://unumpeople.app/?utm_source=tools&utm_medium=convite&utm_campaign=recibo"
+          onClick={() => marcar('convite')}
+        />
       </main>
 
       <BarraDoResultado rotulo="Valor" valor={valorDaBarra} alvoId={ID_DA_AREA} />
