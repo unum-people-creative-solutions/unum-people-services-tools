@@ -1,5 +1,6 @@
 'use client';
 
+import type React from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Bloco } from '../ui/Bloco';
 import { CampoDoDocumento } from './CampoDoDocumento';
@@ -37,12 +38,15 @@ interface BlocoDoClienteProps {
   onMudar: (parte: Partial<Cliente>) => void;
   erroDe: (campo: CampoComErro) => string | undefined;
   onSair: (campo: CampoComErro) => void;
+  /** O que vem no alto do bloco, antes do nome (o atalho do recibo). */
+  topo?: React.ReactNode;
 }
 
 /** O bloco "Para quem é": nome e WhatsApp à vista, CPF ou CNPJ e endereço dentro de "Mais dados do cliente" (S1 AC 5). */
-export function BlocoDoCliente({ numero, cliente, textos = TEXTOS_DO_CLIENTE, onMudar, erroDe, onSair }: BlocoDoClienteProps) {
+export function BlocoDoCliente({ numero, cliente, textos = TEXTOS_DO_CLIENTE, onMudar, erroDe, onSair, topo }: BlocoDoClienteProps) {
   return (
     <Bloco numero={numero} titulo={textos.titulo}>
+      {topo}
       <CampoDoDocumento
         rotulo={textos.nome}
         tipo="longo"

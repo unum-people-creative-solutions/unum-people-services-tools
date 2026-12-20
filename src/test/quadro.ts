@@ -22,7 +22,10 @@ export function canvasQueAnota() {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
     const tinta = tintaDe(this);
     let ultimo: [number, number] | null = null;
-    return {
+    const contexto = {
+      // A prévia do documento mede o texto neste canvas: a mesma média por letra que ela usa sem canvas.
+      font: '',
+      measureText: (texto: string) => ({ width: texto.length * 100 * (contexto.font.startsWith('bold') ? 0.56 : 0.52) }),
       beginPath: () => {
         ultimo = null;
       },
@@ -50,7 +53,8 @@ export function canvasQueAnota() {
       setTransform: () => undefined,
       save: () => undefined,
       restore: () => undefined,
-    } as unknown as CanvasRenderingContext2D;
+    };
+    return contexto as unknown as CanvasRenderingContext2D;
   });
   const toDataURL = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function (this: HTMLCanvasElement) {
     return `data:image/png;base64,${btoa(JSON.stringify(tintaDe(this).pontos))}`;

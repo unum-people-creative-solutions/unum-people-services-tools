@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { Header } from '../../components/Header';
 import { Footer } from '../../components/Footer';
 import { Botao } from '../../components/ui/Botao';
@@ -255,6 +256,13 @@ export default function OrcamentoView({ children }: { children?: React.ReactNode
             </Bloco>
           </div>
         </div>
+
+        <p className="m-0 text-[15px] leading-normal text-ui-muted">
+          O cliente pagou? Faça o recibo:{' '}
+          <Link href="/gerador-de-recibo" className="font-semibold text-ui-brand-blue">
+            Gerador de recibo
+          </Link>
+        </p>
 
         {children && (
           <Recolhivel titulo="Como fazer um orçamento que o cliente aprova" variante="cartao" seta onAbrir={() => marcar('guia')}>

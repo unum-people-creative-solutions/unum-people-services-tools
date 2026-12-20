@@ -4,24 +4,34 @@ import React from 'react';
 import { Header } from '../../components/Header';
 import { Footer } from '../../components/Footer';
 import { Botao } from '../../components/ui/Botao';
+import { BarraDoResultado } from '../../components/ui/BarraDoResultado';
 import { BlocoDoCliente, type TextosDoCliente } from '../../components/documentos/BlocoDoCliente';
 import { BlocoDoNegocio } from '../../components/documentos/BlocoDoNegocio';
 import { Bloco } from '../../components/ui/Bloco';
 import { BlocoDaAssinatura } from '../../components/recibo/BlocoDaAssinatura';
 import { BlocoDoPagamento } from '../../components/recibo/BlocoDoPagamento';
 import { AcoesDoPdf } from '../../components/documentos/AcoesDoPdf';
+import { PreviaDoDocumento } from '../../components/documentos/PreviaDoDocumento';
 import { useMedicao } from '../../hooks/useMedicao';
 import { useNegocio } from '../../hooks/useNegocio';
 import { usePdfPronto } from '../../hooks/usePdfPronto';
 import { useRecibo } from '../../hooks/useRecibo';
+import { lerTexto } from '../../utils/documentos/armazenamento';
 import { hojeEmIso } from '../../utils/documentos/datas';
 import { tituloComNumero } from '../../utils/documentos/documento';
+import { formatarReais } from '../../utils/numeros';
 import type { Cliente } from '../../utils/documentos/partes';
 import type { Negocio } from '../../utils/documentos/negocio';
 import type { Recibo } from '../../utils/recibo/armazenamento';
+import { lerAtalhoDoOrcamento } from '../../utils/recibo/atalho';
+import { CHAVE_DO_ORCAMENTO } from '../../utils/orcamento/armazenamento';
 import type { Assinatura } from '../../utils/recibo/assinatura';
 import { errosDoRecibo, novoRecibo, trocarNumero } from '../../utils/recibo/regras';
 import { documentoDoRecibo, linkDoResumo, nomeDoArquivoDoRecibo, oQueFalta, resumoDoRecibo } from '../../utils/recibo/documento';
+
+// O aparelho não muda sozinho durante a visita: não há o que assinar.
+const semAssinatura = () => () => undefined;
+const lerTextoDoOrcamento = () => lerTexto(CHAVE_DO_ORCAMENTO);
 
 const ID_DA_AREA = 'seu-recibo';
 const AJUDA_DO_NEGOCIO = 'Fica guardado neste aparelho para os próximos recibos.';
@@ -48,6 +58,11 @@ export default function ReciboView() {
 
   const { marcar } = useMedicao('recibo');
 
+  // O último orçamento (`tools-orcamento:v1`, só leitura): lido quando a página abre.
+  const textoDoOrcamento = React.useSyncExternalStore(semAssinatura, lerTextoDoOrcamento, () => null);
+  const atalho = React.useMemo(() => lerAtalhoDoOrcamento(textoDoOrcamento), [textoDoOrcamento]);
+  const [usouOAtalho, setUsouOAtalho] = React.useState(false);
+
   // O PDF: só com o recibo pronto, desenhado 600 ms depois da última mudança (assinar e "Limpar" contam).
   const falta = React.useMemo(() => oQueFalta(dadosDoNegocio, dados), [dadosDoNegocio, dados]);
   const pronto = falta.length === 0;
@@ -56,6 +71,7 @@ export default function ReciboView() {
     [pronto, dadosDoNegocio, dados, assinatura],
   );
   const pdf = usePdfPronto(documento, nomeDoArquivoDoRecibo(dados.numero, dados.pagador.nome));
+  const valorDaBarra = dados.valorCentavos > 0 ? formatarReais(dados.valorCentavos / 100) : 'Falta pouco';
   const resumo = pronto ? resumoDoRecibo(dadosDoNegocio, dados) : '';
 
   // O erro de um campo só aparece depois que a pessoa sai dele com o valor errado; a partir daí acompanha a digitação.
@@ -80,6 +96,17 @@ export default function ReciboView() {
     recibo.mudar(atualizar);
   };
   const mudarPagador = (parte: Partial<Cliente>) => mudarRecibo((atual) => ({ ...atual, pagador: { ...atual.pagador, ...parte } }));
+
+  const usarOAtalho = () => {
+    if (!atalho) return;
+    setUsouOAtalho(true);
+    mudarRecibo((atual) => ({
+      ...atual,
+      pagador: atalho.pagador,
+      valorCentavos: atalho.valorCentavos,
+      referente: atalho.referente,
+    }));
+  };
 
   const novo = () => {
     setApagou(false);
@@ -133,6 +160,19 @@ export default function ReciboView() {
               onMudar={mudarPagador}
               erroDe={(campo) => erroDe(`pagador.${campo}`)}
               onSair={(campo) => sairDe([`pagador.${campo}`])}
+              topo={
+                atalho &&
+                !usouOAtalho && (
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-ui-surface px-3.5 py-2.5">
+                    <p className="m-0 text-[13px] leading-[1.4] text-ui-ink">
+                      Usar o último orçamento: nº {atalho.numero}, {atalho.pagador.nome.trim()}, {formatarReais(atalho.valorCentavos / 100)}
+                    </p>
+                    <Botao variante="contorno" retangular className="!min-h-9 !px-4 !text-sm" onClick={usarOAtalho}>
+                      Usar
+                    </Botao>
+                  </div>
+                )
+              }
             />
 
             <BlocoDoPagamento
@@ -158,6 +198,7 @@ export default function ReciboView() {
               {!pronto && (
                 <p className="m-0 text-sm leading-[1.45] text-ui-muted">Para gerar o PDF, falta: {falta.join(', ')}</p>
               )}
+              {documento && <PreviaDoDocumento documento={documento} rotulo="Prévia do recibo" />}
               <AcoesDoPdf
                 pdf={pdf}
                 titulo={tituloComNumero({ titulo: 'Recibo', numero: dados.numero })}
@@ -199,6 +240,8 @@ export default function ReciboView() {
           </div>
         </div>
       </main>
+
+      <BarraDoResultado rotulo="Valor" valor={valorDaBarra} alvoId={ID_DA_AREA} />
 
       <Footer />
     </div>
