@@ -29,7 +29,7 @@ describe('Home: Gerador de QR code (RF-QR-03)', () => {
 
   it('a descrição da home cita o QR code e o link do WhatsApp', () => {
     expect(metadata.description).toBe(
-      'Ferramentas grátis para MEI e pequenos negócios: QR code, link do WhatsApp, quanto cobrar, se vale a pena anunciar e quais serviços compensam. Sem cadastro.',
+      'Ferramentas grátis para MEI e pequenos negócios: QR code, link do WhatsApp, orçamento em PDF, quanto cobrar, se vale a pena anunciar e quais serviços compensam. Sem cadastro.',
     );
   });
 });
