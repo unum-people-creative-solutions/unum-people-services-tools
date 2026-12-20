@@ -1,6 +1,8 @@
 import React from 'react';
 
 interface BlocoProps {
+  /** Id do `<section>`, para a `BarraDoResultado` levar até ele. */
+  id?: string;
   /** Número do passo (sequência real). Omitido, não mostra a pastilha. */
   numero?: number;
   titulo: string;
@@ -9,11 +11,12 @@ interface BlocoProps {
   children: React.ReactNode;
 }
 
-export function Bloco({ numero, titulo, apoio, children }: BlocoProps) {
+export function Bloco({ id, numero, titulo, apoio, children }: BlocoProps) {
   const idTitulo = React.useId();
 
   return (
     <section
+      id={id}
       aria-labelledby={idTitulo}
       className="flex flex-col gap-[18px] rounded-xl border border-ui-line bg-ui-bg p-5"
     >

@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { BarChart3, ChevronRight, CircleDollarSign, Mail, Megaphone, MessageCircle, QrCode } from 'lucide-react';
+import { BarChart3, ChevronRight, CircleDollarSign, FileText, Mail, Megaphone, MessageCircle, QrCode } from 'lucide-react';
 import { Header } from '../components/Header';
 import { Footer } from '../components/Footer';
 import { ConviteDaHome, VisitaDaHome } from '../components/MedicaoDaHome';
@@ -9,7 +9,7 @@ import { ConviteDaHome, VisitaDaHome } from '../components/MedicaoDaHome';
 export const metadata: Metadata = {
   title: { absolute: 'Unum People Tools — ferramentas grátis para o seu negócio crescer' },
   description:
-    'Ferramentas grátis para MEI e pequenos negócios: QR code, link do WhatsApp, quanto cobrar, se vale a pena anunciar e quais serviços compensam. Sem cadastro.',
+    'Ferramentas grátis para MEI e pequenos negócios: QR code, link do WhatsApp, orçamento em PDF, quanto cobrar, se vale a pena anunciar e quais serviços compensam. Sem cadastro.',
 };
 
 type Cartao = { nome: string; frase: string; href: string; icone: typeof QrCode };
@@ -56,6 +56,15 @@ const contasDoNegocio: Cartao[] = [
     frase: 'Compare o que dá lucro com o que dá trabalho demais.',
     href: '/portfolio-analises',
     icone: BarChart3,
+  },
+];
+
+const orcamentoERecibo: Cartao[] = [
+  {
+    nome: 'Gerador de orçamento',
+    frase: 'Monte o orçamento e mande em PDF pelo WhatsApp. Grátis e sem cadastro.',
+    href: '/gerador-de-orcamento',
+    icone: FileText,
   },
 ];
 
@@ -118,6 +127,7 @@ export default function Home() {
           <GrupoDeFerramentas id="g-whatsapp" titulo="Vender no WhatsApp" cartoes={venderNoWhatsapp} />
           <GrupoDeFerramentas id="g-email" titulo="E-mail profissional" cartoes={emailProfissional} />
           <GrupoDeFerramentas id="g-contas" titulo="Contas do negócio" cartoes={contasDoNegocio} />
+          <GrupoDeFerramentas id="g-orcamento" titulo="Orçamento e recibo" cartoes={orcamentoERecibo} />
 
           <section className="flex flex-col gap-2.5 rounded-xl border border-ui-line bg-ui-bg p-5">
             <h2 className="m-0 text-base font-semibold">Feitas para quem toca o próprio negócio</h2>

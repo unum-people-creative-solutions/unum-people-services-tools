@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { usePricing } from '../../hooks/usePricing';
 import { useMedicao } from '../../hooks/useMedicao';
 import { Header } from '../../components/Header';
@@ -315,6 +316,13 @@ export default function PrecificacaoView({ children }: { children?: React.ReactN
         ) : (
           <p className="m-0 py-10 text-center text-sm text-ui-muted">Carregando a calculadora…</p>
         )}
+
+        <p className="m-0 text-sm leading-[1.45] text-ui-muted">
+          Já tem o preço? Monte o orçamento para o cliente:{' '}
+          <Link href="/gerador-de-orcamento" className="font-semibold text-ui-brand-blue underline-offset-2 hover:underline">
+            Gerador de orçamento
+          </Link>
+        </p>
 
         {children && (
           <Recolhivel titulo="Como funciona esta conta" variante="cartao" onAbrir={() => marcar('guia')}>

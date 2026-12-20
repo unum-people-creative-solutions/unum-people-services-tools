@@ -6,6 +6,8 @@ type Variante = 'principal' | 'contorno' | 'link';
 interface BotaoProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** `principal` (pílula cheia), `contorno` ou `link`. Padrão: `principal`. */
   variante?: Variante;
+  /** Canto de 8 px no lugar da pílula, como o gerador de orçamento desenha os botões (`captures/celular-formulario.png`). */
+  retangular?: boolean;
 }
 
 const base =
@@ -19,6 +21,6 @@ const porVariante: Record<Variante, string> = {
   link: 'min-h-11 self-start px-1 text-sm font-medium text-ui-muted underline hover:text-ui-ink',
 };
 
-export function Botao({ variante = 'principal', type = 'button', className, ...resto }: BotaoProps) {
-  return <button type={type} className={clsx(base, porVariante[variante], className)} {...resto} />;
+export function Botao({ variante = 'principal', retangular, type = 'button', className, ...resto }: BotaoProps) {
+  return <button type={type} className={clsx(base, porVariante[variante], retangular && '!rounded-lg', className)} {...resto} />;
 }

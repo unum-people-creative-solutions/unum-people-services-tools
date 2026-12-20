@@ -48,6 +48,7 @@ export default function PrivacyPage() {
                 <li>o último QR code que você criou, com o que digitou (inclusive a chave Pix). O logo não fica guardado. Para apagar, use o botão &quot;Apagar o que eu digitei&quot; no gerador;</li>
                 <li>o último link do WhatsApp que você criou, com o número e a mensagem. Para apagar, use o botão &quot;Apagar o que eu digitei&quot; no gerador de link;</li>
                 <li>a última assinatura de e-mail que você montou, com o que digitou. Para apagar, use o botão &quot;Apagar o que eu digitei&quot; no gerador de assinatura;</li>
+                <li>os dados do seu negócio, com o logo, e o último orçamento que você montou, com os dados do cliente. Para apagar, use o botão &quot;Apagar tudo deste aparelho&quot; no gerador de orçamento;</li>
                 <li>os custos e valores do simulador de preço.</li>
               </ul>
               <p className="text-brand-grey leading-relaxed mt-4">
@@ -73,7 +74,7 @@ export default function PrivacyPage() {
                 <h2 className="text-2xl font-bold m-0 text-brand-blue">O que contamos</h2>
               </div>
               <p className="text-brand-grey leading-relaxed">
-                Para saber se as ferramentas ajudam, contamos quantas vezes cada uma é aberta, usada até o resultado, quantas vezes alguém baixa, compartilha ou imprime um QR code, copia ou testa um link do WhatsApp, copia uma assinatura de e-mail e quantas vezes alguém clica nos links para a Unum People. É só uma soma por dia: não guardamos quem foi, nem o seu endereço IP, nem o que você digitou nas ferramentas, e não usamos cookies.
+                Para saber se as ferramentas ajudam, contamos quantas vezes cada uma é aberta, usada até o resultado, quantas vezes alguém baixa, compartilha ou imprime um QR code, copia ou testa um link do WhatsApp, baixa ou compartilha um orçamento, copia uma assinatura de e-mail e quantas vezes alguém clica nos links para a Unum People. É só uma soma por dia: não guardamos quem foi, nem o seu endereço IP, nem o que você digitou nas ferramentas, e não usamos cookies.
               </p>
             </section>
 
