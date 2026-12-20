@@ -41,12 +41,12 @@ export function PreviaDoDocumento({ documento, rotulo, medir }: PreviaDoDocument
   const paginas = React.useMemo(() => montarPaginas(documento, medir ?? medidorDoNavegador()), [documento, medir]);
 
   return (
-    <div role="group" aria-label={rotulo} className="flex flex-col gap-3 rounded-lg bg-ui-surface p-2.5">
+    <div role="group" aria-label={rotulo} className="flex flex-col gap-3">
       {paginas.map((pagina, i) => (
         <div
           key={i}
           style={{ aspectRatio: `${LARGURA_DA_PAGINA} / ${ALTURA_DA_PAGINA}`, containerType: 'inline-size' }}
-          className="relative w-full overflow-hidden bg-white shadow-[0_1px_4px_rgba(20,20,43,0.18)]"
+          className="relative w-full overflow-hidden rounded-lg border border-ui-line bg-white shadow-[0_1px_4px_rgba(20,20,43,0.18)]"
         >
           {pagina.elementos.map((e, j) => {
             if (e.tipo === 'texto') {
