@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { NomeDoCampo } from '../utils/assinatura/campos';
 import type { Aparencia } from '../utils/assinatura/html';
 import {
@@ -19,12 +19,21 @@ const semAssinatura = () => () => undefined;
  * Os campos e a aparência do gerador de assinatura, guardados no aparelho (door 4).
  *
  * O texto guardado é lido como uma "fonte externa": no servidor vale `null` (página vazia) e no
- * navegador vale o que está no `localStorage`. Enquanto a pessoa não mexe, o estado é o guardado; a
- * partir da primeira mudança, o estado é o da tela e é ele que vai sendo gravado. `guardado` é o que
- * veio do aparelho, para a tela decidir o que abrir ao chegar.
+ * navegador vale o que está no `localStorage` quando a pessoa chega. Enquanto a pessoa não mexe, o
+ * estado é o guardado; a partir da primeira mudança, o estado é o da tela e é ele que vai sendo
+ * gravado. `guardado` é o que veio do aparelho ao chegar, para a tela decidir o que abrir: o que se
+ * grava durante a visita não volta a ser `guardado`. Depois de "Sim, apagar", a pessoa está como quem
+ * chega a um aparelho vazio, e `guardado` passa a ser `null`.
  */
 export function useAssinatura() {
-  const texto = useSyncExternalStore(semAssinatura, lerTextoDaAssinatura, () => null);
+  // O React chama o `getSnapshot` a cada render; sem guardar a primeira leitura, ele devolveria o que
+  // a própria tela acabou de gravar.
+  const lidoAoChegar = useRef<{ texto: string | null } | null>(null);
+  const lerAoChegar = useCallback(() => {
+    lidoAoChegar.current ??= { texto: lerTextoDaAssinatura() };
+    return lidoAoChegar.current.texto;
+  }, []);
+  const texto = useSyncExternalStore(semAssinatura, lerAoChegar, () => null);
   const guardado = useMemo(() => lerAssinaturaDoTexto(texto), [texto]);
   const [editado, setEditado] = useState<AssinaturaGuardada | null>(null);
   // Depois de apagar, o estado da tela é o padrão, mas só volta a ser gravado na próxima mudança.
@@ -55,6 +64,7 @@ export function useAssinatura() {
   // "Apagar o que eu digitei": tira a chave e volta ao padrão, sem gravar o padrão no lugar.
   const apagar = useCallback(() => {
     apagarAssinatura();
+    lidoAoChegar.current = { texto: null };
     setApagado(true);
     setEditado(ASSINATURA_PADRAO);
   }, []);

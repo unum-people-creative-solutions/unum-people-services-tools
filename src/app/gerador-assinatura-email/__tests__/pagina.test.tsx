@@ -131,6 +131,59 @@ describe('Os campos (S1 AC 2 a 4)', () => {
     expect(campo('Instagram').value).toBe('@docesdaana');
     expect(outrasRedes().open).toBe(false);
   });
+
+  // Digitar letra por letra no campo com o foco, como a pessoa faz.
+  const escreverNo = (rotulo: string, ...valores: string[]) => {
+    campo(rotulo).focus();
+    for (const valor of valores) {
+      digitar(rotulo, valor);
+      expect(outrasRedes().open).toBe(true);
+      expect(document.activeElement).toBe(campo(rotulo));
+    }
+  };
+
+  it.each([
+    ['facebook', 'Facebook', 'LinkedIn', 'facebook.com/docesdaana'],
+    ['linkedin', 'LinkedIn', 'TikTok', 'linkedin.com/in/anasouza'],
+    ['tiktok', 'TikTok', 'YouTube', '@docesdaana'],
+    ['youtube', 'YouTube', 'Facebook', 'youtube.com/@docesdaana'],
+  ])(
+    '[C6] aberto porque o aparelho devolveu %s, continua aberto quando a pessoa apaga %s e digita em %s',
+    (rede, rotulo, outra, valor) => {
+      guardar({ [rede]: valor });
+      render(<AssinaturaView />);
+      expect(outrasRedes().open).toBe(true);
+      escreverNo(rotulo, valor.slice(0, -1), '');
+      escreverNo(outra, 'l', 'li', 'lin');
+      expect(outrasRedes().open).toBe(true);
+    },
+  );
+
+  it.each(['pelo clique', 'pelo aparelho'])(
+    '[C102] aberto %s, escrever, trocar e apagar cada uma das quatro e digitar noutra não o fecha, e o foco fica no campo',
+    (como) => {
+      if (como === 'pelo aparelho') guardar({ youtube: 'youtube.com/@docesdaana' });
+      render(<AssinaturaView />);
+      if (como === 'pelo clique') fireEvent.click(screen.getByText('Outras redes'));
+      expect(outrasRedes().open).toBe(true);
+      if (como === 'pelo aparelho') escreverNo('YouTube', '');
+      for (const rotulo of ['Facebook', 'LinkedIn', 'TikTok', 'YouTube']) {
+        escreverNo(rotulo, 'f', 'fb', 'f', '');
+      }
+      escreverNo('LinkedIn', 'l');
+      expect(outrasRedes().open).toBe(true);
+      expect(document.activeElement).toBe(campo('LinkedIn'));
+    },
+  );
+
+  it('[C102] fechado pela pessoa, continua fechado quando ela digita no Instagram', () => {
+    guardar({ facebook: 'facebook.com/docesdaana' });
+    render(<AssinaturaView />);
+    fireEvent.click(screen.getByText('Outras redes'));
+    expect(outrasRedes().open).toBe(false);
+    digitar('Instagram', '@docesdaana');
+    expect(outrasRedes().open).toBe(false);
+  });
 });
 
 describe('A prévia muda enquanto a pessoa digita (S1 AC 5)', () => {

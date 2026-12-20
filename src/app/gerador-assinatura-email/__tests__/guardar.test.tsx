@@ -301,6 +301,40 @@ describe('Apagar o que eu digitei (S3 AC 5)', () => {
     expect(marcado('Sem imagem')).toBe(true);
     expect(botao('Apagar o que eu digitei')).toBeInTheDocument();
   });
+
+  const outrasRedes = () => screen.getByText('Outras redes').closest('details') as HTMLDetailsElement;
+  const apagarTudo = () => {
+    fireEvent.click(botao('Apagar o que eu digitei'));
+    fireEvent.click(botao('Sim, apagar'));
+  };
+
+  it.each(['pelo aparelho', 'pelo clique'])(
+    '[C103] aberto %s, "Outras redes" fica fechado depois de "Sim, apagar", e aberto de novo não fecha enquanto a pessoa digita',
+    (como) => {
+      if (como === 'pelo aparelho') {
+        comAna();
+      } else {
+        render(<AssinaturaView />);
+        digitar('Nome', 'Ana Souza');
+        fireEvent.click(screen.getByText('Outras redes'));
+      }
+      expect(outrasRedes().open).toBe(true);
+
+      apagarTudo();
+      expect(outrasRedes().open).toBe(false);
+
+      fireEvent.click(screen.getByText('Outras redes'));
+      expect(outrasRedes().open).toBe(true);
+      for (const valor of ['f', 'fb', 'f', '']) {
+        digitar('Facebook', valor);
+        expect(outrasRedes().open).toBe(true);
+      }
+      campo('LinkedIn').focus();
+      digitar('LinkedIn', 'l');
+      expect(outrasRedes().open).toBe(true);
+      expect(document.activeElement).toBe(campo('LinkedIn'));
+    },
+  );
 });
 
 describe('O que a pessoa digitou volta igual (S3, data lifecycle)', () => {

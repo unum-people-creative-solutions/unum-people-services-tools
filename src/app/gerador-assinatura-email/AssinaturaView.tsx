@@ -95,6 +95,8 @@ export default function AssinaturaView({ children }: { children?: React.ReactNod
   const [aviso, setAviso] = React.useState<{ texto: string; erro?: boolean } | null>(null);
   const [confirmando, setConfirmando] = React.useState(false);
   const [apagou, setApagou] = React.useState(false);
+  // Cada "Sim, apagar" monta "Outras redes" de novo, fechado como na primeira visita (S3 AC 5).
+  const [apagamentos, setApagamentos] = React.useState(0);
   const { marcar, comecou } = useMedicao('assinatura-email');
   const mudancas = useMudancas();
 
@@ -118,7 +120,8 @@ export default function AssinaturaView({ children }: { children?: React.ReactNod
     tinhaAssinatura.current = temAssinatura;
   }, [temAssinatura, comecou, marcar]);
 
-  // "Outras redes" abre sozinho quando o aparelho devolve uma delas preenchida (S1 AC 4).
+  // "Outras redes" abre sozinho quando o aparelho devolve uma delas preenchida (S1 AC 4). `guardado` é o
+  // que veio ao chegar, então digitar durante a visita não o abre nem o fecha: só o clique da pessoa.
   const outrasGuardadas = guardado !== null && OUTRAS_REDES.some((rede) => guardado.campos[rede].trim() !== '');
 
   // Campo ou escolha: qualquer toque da pessoa começa (restaurar do aparelho não passa por aqui).
@@ -144,6 +147,7 @@ export default function AssinaturaView({ children }: { children?: React.ReactNod
     setAviso(null);
     setConfirmando(false);
     setApagou(true);
+    setApagamentos((n) => n + 1);
   };
   const sair = (campo: NomeDoCampo) => {
     if (erros[campo] && !errosVisiveis.has(campo)) setErrosVisiveis(new Set(errosVisiveis).add(campo));
@@ -213,7 +217,7 @@ export default function AssinaturaView({ children }: { children?: React.ReactNod
             <Bloco numero={3} titulo="Redes sociais (opcional)">
               {campo(INSTAGRAM)}
               {/* Com o marcador do <details>, como no protótipo: o `Recolhivel` não mostra o triângulo. */}
-              <details open={outrasGuardadas} className="border-t border-ui-line pt-3">
+              <details key={apagamentos} open={outrasGuardadas} className="border-t border-ui-line pt-3">
                 <summary className="cursor-pointer py-1 text-[15px] font-semibold text-ui-brand-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-brand-blue">
                   Outras redes
                 </summary>
