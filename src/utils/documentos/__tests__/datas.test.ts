@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dataDeValidade } from '../datas';
 
-describe('Data de validade (S1 AC 13)', () => {
+describe('orcamento: data de validade (S1 AC 13)', () => {
   it.each([
     ['2026-12-19', 15, '03/01/2027'],
     ['2027-01-31', 30, '02/03/2027'],
