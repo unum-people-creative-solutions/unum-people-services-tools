@@ -8,9 +8,8 @@ interface Opcao<V> {
   rotulo: string;
 }
 
-// As pílulas têm 11,6 px de cada lado, medido com a Poppins: com 12,8 "Cartão de crédito" do recibo (sem marca) não
-// cabia na primeira linha com Pix e Dinheiro, como na captura dele; com 11 a do orçamento (marcada) cabia, e na captura
-// dele quebra.
+// 11,6 px de cada lado, medido com a Poppins, para as formas quebrarem como o protótipo.
+const ladosDaPilula = 'px-[11.6px]';
 const foco = 'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ui-brand-blue';
 const legenda = 'mb-2 p-0 text-[15px] font-medium text-ui-ink';
 
@@ -65,7 +64,8 @@ export function EscolhaUnica<V extends string | number>({
                   ),
                 estilo === 'pilulas' &&
                   clsx(
-                    'min-h-11 rounded-full px-[11.6px]',
+                    'min-h-11 rounded-full',
+                    ladosDaPilula,
                     marcada ? 'border-2 border-ui-brand-blue font-semibold text-ui-brand-blue' : 'border border-ui-line font-medium text-ui-ink',
                   ),
               )}
@@ -105,7 +105,8 @@ export function EscolhaMultipla<V extends string>({ legenda: titulo, opcoes, mar
             <label
               key={opcao.valor}
               className={clsx(
-                'flex min-h-11 cursor-pointer items-center rounded-full px-[11.6px] text-sm',
+                'flex min-h-11 cursor-pointer items-center rounded-full text-sm',
+                ladosDaPilula,
                 foco,
                 marcada ? 'border-2 border-ui-brand-blue font-semibold text-ui-brand-blue' : 'border border-ui-line font-medium text-ui-ink',
               )}
