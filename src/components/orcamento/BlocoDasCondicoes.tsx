@@ -23,10 +23,14 @@ interface BlocoDasCondicoesProps {
   orcamento: Orcamento;
   onMudar: (parte: Partial<Orcamento>) => void;
   onMudarNumero: (numero: number) => void;
+  /** O erro do número (`numero`) ou da data (`emissao`), só quando já é hora de mostrar. */
+  erroDe: (campo: 'numero' | 'emissao') => string | undefined;
+  /** A pessoa saiu do número ou da data. */
+  onSair: (campo: 'numero' | 'emissao') => void;
 }
 
 /** O bloco "Condições": número, data, validade, formas de pagamento e os três textos (S1 AC 12 e 13). */
-export function BlocoDasCondicoes({ numero, orcamento, onMudar, onMudarNumero }: BlocoDasCondicoesProps) {
+export function BlocoDasCondicoes({ numero, orcamento, onMudar, onMudarNumero, erroDe, onSair }: BlocoDasCondicoesProps) {
   const validade = dataDeValidade(orcamento.emissao, orcamento.validadeDias);
   const alternar = (forma: FormaDePagamento) =>
     onMudar({
@@ -46,8 +50,17 @@ export function BlocoDasCondicoes({ numero, orcamento, onMudar, onMudarNumero }:
           onChange={(texto) => onMudarNumero(Number(texto.replace(/\D/g, '').slice(0, String(MAXIMO_DO_NUMERO).length)))}
           maxLength={String(MAXIMO_DO_NUMERO).length}
           inputMode="numeric"
+          erro={erroDe('numero')}
+          onBlur={() => onSair('numero')}
         />
-        <CampoDoDocumento rotulo="Data" tipo="data" valor={orcamento.emissao} onChange={(emissao) => onMudar({ emissao })} />
+        <CampoDoDocumento
+          rotulo="Data"
+          tipo="data"
+          valor={orcamento.emissao}
+          onChange={(emissao) => onMudar({ emissao })}
+          erro={erroDe('emissao')}
+          onBlur={() => onSair('emissao')}
+        />
       </div>
 
       <div className="flex flex-col gap-2">

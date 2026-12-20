@@ -80,3 +80,21 @@ describe('orcamento: o que falta, na ordem (S2 AC 2)', () => {
     expect(oQueFalta(negocio, o)).toEqual(falta);
   });
 });
+
+describe('orcamento: o número e a data fora do domínio tiram o pronto (S1 AC 12, S2 AC 1)', () => {
+  it.each<[string, Partial<Orcamento>]>([
+    ['numero 0', { numero: 0 }],
+    ['numero -1', { numero: -1 }],
+    ['numero 1,5', { numero: 1.5 }],
+    ['numero 1000000', { numero: 1_000_000 }],
+    ['emissao vazia', { emissao: '' }],
+    ['emissao 2026-02-30', { emissao: '2026-02-30' }],
+    ['emissao 19/12/2026', { emissao: '19/12/2026' }],
+  ])('[C120] com %s falta só corrigir os campos marcados', (_caso, parte) => {
+    expect(oQueFalta(NEGOCIO, orcamento(parte))).toEqual(['corrigir os campos marcados']);
+  });
+
+  it.each([[1], [999_999]])('[C120] o numero %i fica pronto', (numero) => {
+    expect(oQueFalta(NEGOCIO, orcamento({ numero }))).toEqual([]);
+  });
+});

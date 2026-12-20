@@ -5,6 +5,7 @@
 import type { Desconto } from '../documentos/calculos';
 import { apagarTexto, ehObjeto, gravarTexto, lerJson, lerTexto, textoOuVazio } from '../documentos/armazenamento';
 import { ehDataIso } from '../documentos/datas';
+import { erroDoNumero, NUMERO_MAXIMO } from '../documentos/validacao';
 import {
   CLIENTE_VAZIO,
   DESCONTO_VAZIO,
@@ -33,7 +34,7 @@ export const ROTULOS_DAS_FORMAS: Record<FormaDePagamento, string> = {
 
 export const DIAS_DE_VALIDADE = [7, 15, 30, 60] as const;
 export const VALIDADE_PADRAO = 15;
-export const MAXIMO_DO_NUMERO = 999_999;
+export const MAXIMO_DO_NUMERO = NUMERO_MAXIMO;
 
 export interface Orcamento {
   numero: number;
@@ -67,8 +68,8 @@ export function orcamentoPadrao(hoje: string): Orcamento {
   };
 }
 
-const numeroValido = (valor: unknown): valor is number =>
-  typeof valor === 'number' && Number.isInteger(valor) && valor >= 1 && valor <= MAXIMO_DO_NUMERO;
+/** A mesma regra do campo (`erroDoNumero`): inteiro de 1 a 999999. */
+const numeroValido = (valor: unknown): valor is number => erroDoNumero(valor) === undefined;
 
 function lerFormas(valor: unknown): FormaDePagamento[] {
   if (!Array.isArray(valor)) return ['pix'];

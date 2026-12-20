@@ -4,11 +4,13 @@ import { calcularTotais } from '../documentos/calculos';
 import type { Negocio } from '../documentos/negocio';
 import { CLIENTE_VAZIO, DESCONTO_VAZIO, ITEM_VAZIO } from '../documentos/partes';
 import {
+  erroDaData,
   erroDaDescricao,
   erroDaQuantidade,
   erroDoDesconto,
   erroDoDocumento,
   erroDoEmail,
+  erroDoNumero,
   erroDoValor,
   erroDoWhatsapp,
   chaveDoItem,
@@ -18,7 +20,10 @@ import { MAXIMO_DO_NUMERO, type Orcamento } from './armazenamento';
 /** Quem tem erro, pela chave do campo: `negocio.email`, `cliente.documento`, `itens.0.quantidade`, `desconto`... */
 export type Erros = Record<string, string>;
 
-/** Todos os erros da S1-11 para o negócio e o orçamento, uma mensagem por campo. */
+/**
+ * Todos os erros do negócio e do orçamento, uma mensagem por campo: os da S1-11 e os do número e da data
+ * (S1 AC 12), que o PDF e o resumo imprimem e por isso também tiram o pronto.
+ */
 export function errosDoOrcamento(negocio: Negocio, orcamento: Orcamento): Erros {
   const erros: Erros = {};
   const anotar = (chave: string, mensagem: string | undefined) => {
@@ -30,6 +35,8 @@ export function errosDoOrcamento(negocio: Negocio, orcamento: Orcamento): Erros 
   anotar('negocio.email', erroDoEmail(negocio.email));
   anotar('cliente.documento', erroDoDocumento(orcamento.cliente.documento));
   anotar('cliente.telefone', erroDoWhatsapp(orcamento.cliente.telefone));
+  anotar('numero', erroDoNumero(orcamento.numero));
+  anotar('emissao', erroDaData(orcamento.emissao));
   orcamento.itens.forEach((item, i) => {
     anotar(chaveDoItem(i, 'descricao'), erroDaDescricao(item.descricao, item.valorCentavos));
     anotar(chaveDoItem(i, 'quantidade'), erroDaQuantidade(item.quantidade));

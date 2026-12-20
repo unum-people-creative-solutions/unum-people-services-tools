@@ -206,6 +206,8 @@ export default function OrcamentoView({ children }: { children?: React.ReactNode
               orcamento={dados}
               onMudar={(parte) => mudarOrcamento((atual) => ({ ...atual, ...parte }))}
               onMudarNumero={(numero) => mudarOrcamento((atual) => trocarNumero(atual, numero))}
+              erroDe={erroDe}
+              onSair={(campo) => sairDe([campo])}
             />
           </div>
 
