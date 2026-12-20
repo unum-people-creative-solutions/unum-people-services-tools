@@ -52,6 +52,10 @@ afterEach(() => {
 
 const area = () => screen.getByRole('region', { name: 'Seu recibo' });
 const previa = () => screen.getByLabelText('Prévia do recibo');
+// A barra é achada pelo botão "Ver resultado": o pai dele traz só o rótulo, o valor e o botão.
+const barraDoResultado = () => screen.getByRole('button', { name: /Ver resultado/ }).parentElement as HTMLElement;
+// O valor vem logo depois do rótulo "Valor".
+const valorDaBarra = () => within(barraDoResultado()).getByText('Valor').nextElementSibling as HTMLElement;
 const pronto = (parte: Record<string, unknown> = {}) => {
   guardar(CHAVE_NEGOCIO, NEGOCIO_DA_ANA);
   guardar(CHAVE_RECIBO, { ...RECIBO_DO_EXEMPLO, ...parte });
@@ -189,7 +193,7 @@ describe('recibo: a barra do resultado (S3 AC 3)', () => {
     Element.prototype.scrollIntoView = rolar;
     abrir();
     areaVisivel(false);
-    const barra = document.querySelector('.fixed') as HTMLElement;
+    const barra = barraDoResultado();
     expect(within(barra).getByText('Valor')).toBeInTheDocument();
     expect(within(barra).getByText('R$ 350,91')).toBeInTheDocument();
     expect(observadores.some((o) => o.observados.includes(area()))).toBe(true);
@@ -209,7 +213,7 @@ describe('recibo: a barra do resultado (S3 AC 3)', () => {
     pronto({ valorCentavos: centavos });
     abrir();
     areaVisivel(false);
-    const valor = document.querySelector('.fixed strong') as HTMLElement;
+    const valor = valorDaBarra();
     expect(valor).toHaveTextContent(esperado);
     if (esperado === 'Falta pouco') expect(valor).not.toHaveTextContent('R$');
   });
@@ -217,7 +221,7 @@ describe('recibo: a barra do resultado (S3 AC 3)', () => {
   it('[C92] a barra acompanha o campo "Valor recebido"', () => {
     abrir();
     areaVisivel(false);
-    const valor = () => (document.querySelector('.fixed strong') as HTMLElement).textContent;
+    const valor = () => valorDaBarra().textContent;
     expect(valor()).toBe('Falta pouco');
     digitarESair('Valor recebido', '12,50');
     expect(valor()).toBe('R$ 12,50');

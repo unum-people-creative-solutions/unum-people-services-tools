@@ -116,7 +116,7 @@ describe('recibo: o bloco "Quem pagou" (S1 AC 3)', () => {
 describe('recibo: o bloco "O pagamento" (S1 AC 4)', () => {
   const antes = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-  it('[C10] tem, nesta ordem, valor, a linha "Por extenso:", Referente a, forma, nº e data lado a lado, cidade e observações', () => {
+  it('[C10] tem, nesta ordem, valor, a linha "Por extenso:", Referente a, forma, nº, data, cidade e observações', () => {
     abrir();
     digitar('Valor recebido', '350,91');
     const dentro = within(bloco('O pagamento'));
@@ -131,12 +131,7 @@ describe('recibo: o bloco "O pagamento" (S1 AC 4)', () => {
       dentro.getByLabelText('Observações (opcional)'),
     ];
     ordem.slice(1).forEach((el, i) => expect(antes(ordem[i], el)).toBe(true));
-
-    // Recibo nº e Data do pagamento dividem a mesma linha: o pai comum não traz nenhum outro campo.
-    const linha = campo('Recibo nº').closest('.grid') as HTMLElement;
-    expect(linha).toContainElement(campo('Data do pagamento'));
-    expect(linha).not.toContainElement(dentro.getByLabelText('Cidade (opcional)'));
-    expect(linha).not.toContainElement(dentro.getByLabelText('Referente a'));
+    // "Recibo nº" e "Data do pagamento" lado a lado é desenho: o jsdom não tem layout, a prova é a foto do C3.
   });
 
   it('[C13] "Referente a" tem o limite 200 e o exemplo, e "Cidade (opcional)" o limite 60 e o exemplo', () => {
