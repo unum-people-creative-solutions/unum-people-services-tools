@@ -3,7 +3,7 @@ import { calcularTotais, totalDaLinha } from '../calculos';
 
 // Dinheiro em centavos inteiros: R$ 389,90 = 38990.
 
-describe('Total da linha e subtotal (S1 AC 9)', () => {
+describe('orcamento: total da linha e subtotal (S1 AC 9)', () => {
   it('[C18] 2 × R$ 150,00 e 1 × R$ 89,90 somam R$ 389,90', () => {
     expect(totalDaLinha(2, 15000)).toBe(30000);
     expect(totalDaLinha(1, 8990)).toBe(8990);
