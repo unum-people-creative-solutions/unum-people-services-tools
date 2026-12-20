@@ -9,8 +9,11 @@ import { BlocoDoCliente } from '../../components/documentos/BlocoDoCliente';
 import { BlocoDoNegocio } from '../../components/documentos/BlocoDoNegocio';
 import { ItensDoDocumento } from '../../components/documentos/ItensDoDocumento';
 import { BlocoDasCondicoes } from '../../components/orcamento/BlocoDasCondicoes';
+import { AcoesDoPdf } from '../../components/documentos/AcoesDoPdf';
+import { useMedicao } from '../../hooks/useMedicao';
 import { useNegocio } from '../../hooks/useNegocio';
 import { useOrcamento } from '../../hooks/useOrcamento';
+import { usePdfPronto } from '../../hooks/usePdfPronto';
 import { calcularTotais } from '../../utils/documentos/calculos';
 import { hojeEmIso } from '../../utils/documentos/datas';
 import { ITEM_VAZIO, MAXIMO_DE_ITENS, type Cliente, type Item } from '../../utils/documentos/partes';
@@ -19,6 +22,14 @@ import type { Desconto } from '../../utils/documentos/calculos';
 import type { Negocio } from '../../utils/documentos/negocio';
 import type { Orcamento } from '../../utils/orcamento/armazenamento';
 import { errosDoOrcamento, novoOrcamento, trocarNumero } from '../../utils/orcamento/regras';
+import {
+  documentoDoOrcamento,
+  linkDoResumo,
+  nomeDoArquivoDoOrcamento,
+  oQueFalta,
+  resumoDoOrcamento,
+} from '../../utils/orcamento/documento';
+import { tituloComNumero } from '../../utils/documentos/documento';
 
 const AJUDA_DO_NEGOCIO = 'Fica guardado neste aparelho para os próximos orçamentos.';
 
@@ -30,6 +41,17 @@ export default function OrcamentoView() {
 
   const erros = React.useMemo(() => errosDoOrcamento(dadosDoNegocio, dados), [dadosDoNegocio, dados]);
   const totais = React.useMemo(() => calcularTotais(dados.itens, dados.desconto), [dados.itens, dados.desconto]);
+  const { marcar } = useMedicao('orcamento');
+
+  // O PDF: só com o orçamento pronto, desenhado 600 ms depois da última mudança.
+  const falta = React.useMemo(() => oQueFalta(dadosDoNegocio, dados), [dadosDoNegocio, dados]);
+  const pronto = falta.length === 0;
+  const documento = React.useMemo(
+    () => (pronto ? documentoDoOrcamento(dadosDoNegocio, dados) : null),
+    [pronto, dadosDoNegocio, dados],
+  );
+  const pdf = usePdfPronto(documento, nomeDoArquivoDoOrcamento(dados.numero, dados.cliente.nome));
+  const resumo = pronto ? resumoDoOrcamento(dadosDoNegocio, dados) : '';
 
   // O erro de um campo só aparece depois que a pessoa sai dele com o valor errado; a partir daí acompanha a digitação.
   const [visiveis, setVisiveis] = React.useState<ReadonlySet<string>>(() => new Set());
@@ -171,6 +193,21 @@ export default function OrcamentoView() {
                 </p>
               )}
             </section>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-5">
+            <Bloco titulo="Seu orçamento">
+              {!pronto && (
+                <p className="m-0 text-sm leading-[1.45] text-ui-muted">Para gerar o PDF, falta: {falta.join(', ')}</p>
+              )}
+              <AcoesDoPdf
+                pdf={pdf}
+                titulo={tituloComNumero({ titulo: 'Orçamento', numero: dados.numero })}
+                resumo={resumo}
+                linkDoResumo={pronto ? linkDoResumo(dados.cliente.telefone, resumo) : ''}
+                aoEnviar={() => marcar('baixou')}
+              />
+            </Bloco>
           </div>
         </div>
       </main>
