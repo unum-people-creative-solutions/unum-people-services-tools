@@ -1,0 +1,179 @@
+'use client';
+
+import React from 'react';
+import { Header } from '../../components/Header';
+import { Footer } from '../../components/Footer';
+import { Botao } from '../../components/ui/Botao';
+import { BlocoDoCliente, type TextosDoCliente } from '../../components/documentos/BlocoDoCliente';
+import { BlocoDoNegocio } from '../../components/documentos/BlocoDoNegocio';
+import { Bloco } from '../../components/ui/Bloco';
+import { BlocoDaAssinatura } from '../../components/recibo/BlocoDaAssinatura';
+import { BlocoDoPagamento } from '../../components/recibo/BlocoDoPagamento';
+import { useNegocio } from '../../hooks/useNegocio';
+import { useRecibo } from '../../hooks/useRecibo';
+import { hojeEmIso } from '../../utils/documentos/datas';
+import type { Cliente } from '../../utils/documentos/partes';
+import type { Negocio } from '../../utils/documentos/negocio';
+import type { Recibo } from '../../utils/recibo/armazenamento';
+import type { Assinatura } from '../../utils/recibo/assinatura';
+import { errosDoRecibo, novoRecibo, trocarNumero } from '../../utils/recibo/regras';
+
+const ID_DA_AREA = 'seu-recibo';
+const AJUDA_DO_NEGOCIO = 'Fica guardado neste aparelho para os próximos recibos.';
+const TEXTOS_DE_QUEM_PAGOU: TextosDoCliente = {
+  titulo: 'Quem pagou',
+  nome: 'Nome de quem pagou',
+  telefone: 'WhatsApp de quem pagou (opcional)',
+  maisDados: 'Mais dados de quem pagou',
+  documento: 'CPF ou CNPJ de quem pagou (opcional)',
+  endereco: 'Endereço de quem pagou (opcional)',
+};
+
+export default function ReciboView() {
+  const negocio = useNegocio();
+  const recibo = useRecibo();
+  const dadosDoNegocio = negocio.estado;
+  const dados = recibo.estado;
+
+  const erros = React.useMemo(() => errosDoRecibo(dadosDoNegocio, dados), [dadosDoNegocio, dados]);
+
+  // A assinatura desenhada só vive aqui, na memória da página (door 2). `quadro` troca o quadro por um vazio.
+  const [, setAssinatura] = React.useState<Assinatura | null>(null);
+  const [quadro, setQuadro] = React.useState(0);
+
+  // O erro de um campo só aparece depois que a pessoa sai dele com o valor errado; a partir daí acompanha a digitação.
+  const [visiveis, setVisiveis] = React.useState<ReadonlySet<string>>(() => new Set());
+  const [editandoONegocio, setEditandoONegocio] = React.useState(false);
+  const [confirmando, setConfirmando] = React.useState(false);
+  const [apagou, setApagou] = React.useState(false);
+
+  const erroDe = (chave: string) => (visiveis.has(chave) ? erros[chave] : undefined);
+  const sairDe = (chaves: string[]) => {
+    const comErro = chaves.filter((chave) => erros[chave] && !visiveis.has(chave));
+    if (comErro.length > 0) setVisiveis(new Set([...visiveis, ...comErro]));
+  };
+
+  // Qualquer toque da pessoa tira o "Pronto, apagamos tudo.".
+  const mudarNegocio = (parte: Partial<Negocio>) => {
+    setApagou(false);
+    negocio.mudar((atual) => ({ ...atual, ...parte }));
+  };
+  const mudarRecibo = (atualizar: (atual: Recibo) => Recibo) => {
+    setApagou(false);
+    recibo.mudar(atualizar);
+  };
+  const mudarPagador = (parte: Partial<Cliente>) => mudarRecibo((atual) => ({ ...atual, pagador: { ...atual.pagador, ...parte } }));
+
+  const novo = () => {
+    setApagou(false);
+    setVisiveis(new Set());
+    recibo.mudar((atual) => novoRecibo(atual, hojeEmIso()));
+    // As duas chaves ficam gravadas: o negócio segue o mesmo, o recibo já é o novo. A assinatura fica.
+    negocio.gravarAgora();
+  };
+  const apagarTudo = () => {
+    negocio.apagar();
+    recibo.apagar();
+    setAssinatura(null);
+    setQuadro((n) => n + 1);
+    setVisiveis(new Set());
+    setEditandoONegocio(false);
+    setConfirmando(false);
+    setApagou(true);
+  };
+
+  const resumido = !editandoONegocio && negocio.guardado.nome.trim() !== '';
+
+  return (
+    <div className="flex min-h-screen flex-col bg-ui-surface text-ui-ink">
+      <Header ferramenta larguraDaFerramenta="larga" />
+
+      <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-5 px-5 pb-28 pt-2">
+        <div className="flex flex-col gap-2">
+          <h1 className="m-0 text-[28px] font-bold leading-[1.15] tracking-[-0.03em] text-ui-ink">Gerador de recibo</h1>
+          <p className="m-0 text-base leading-normal text-ui-muted">
+            Faça o recibo com o valor por extenso e mande em PDF pelo WhatsApp. Grátis, sem cadastro e sem anúncio.
+          </p>
+        </div>
+
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2 lg:items-start lg:gap-6">
+          <div className="flex min-w-0 flex-col gap-5">
+            <BlocoDoNegocio
+              numero={1}
+              negocio={dadosDoNegocio}
+              resumido={resumido}
+              onEditar={() => setEditandoONegocio(true)}
+              onMudar={mudarNegocio}
+              erroDe={(campo) => erroDe(`negocio.${campo}`)}
+              onSair={(campo) => sairDe([`negocio.${campo}`])}
+              ajuda={AJUDA_DO_NEGOCIO}
+            />
+
+            <BlocoDoCliente
+              numero={2}
+              textos={TEXTOS_DE_QUEM_PAGOU}
+              cliente={dados.pagador}
+              onMudar={mudarPagador}
+              erroDe={(campo) => erroDe(`pagador.${campo}`)}
+              onSair={(campo) => sairDe([`pagador.${campo}`])}
+            />
+
+            <BlocoDoPagamento
+              numero={3}
+              recibo={dados}
+              onMudar={(parte) => mudarRecibo((atual) => ({ ...atual, ...parte }))}
+              onMudarNumero={(numero) => mudarRecibo((atual) => trocarNumero(atual, numero))}
+              erroDe={erroDe}
+              onSair={(campo) => sairDe([campo])}
+            />
+
+            <BlocoDaAssinatura
+              key={quadro}
+              numero={4}
+              assinante={dados.assinante}
+              onMudarAssinante={(assinante) => mudarRecibo((atual) => ({ ...atual, assinante }))}
+              onAssinar={setAssinatura}
+            />
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-5">
+            <Bloco id={ID_DA_AREA} titulo="Seu recibo">
+              <section aria-label="Dados deste aparelho" className="flex flex-col gap-3">
+                <div className="flex flex-wrap gap-x-[22px] gap-y-1.5">
+                  <Botao variante="link" className="!font-semibold !text-ui-brand-blue !no-underline" onClick={novo}>
+                    Novo recibo
+                  </Botao>
+                  {!confirmando && (
+                    <Botao variante="link" className="!font-semibold !text-ui-brand-blue !no-underline" onClick={() => setConfirmando(true)}>
+                      Apagar tudo deste aparelho
+                    </Botao>
+                  )}
+                </div>
+                {confirmando && (
+                  <div className="flex max-w-[640px] flex-col gap-3 rounded-lg bg-ui-bg p-3.5">
+                    <p className="m-0 text-[15px] font-medium text-ui-ink">
+                      Apagar os dados do seu negócio e o recibo deste aparelho? O gerador de orçamento também usa os dados do negócio.
+                    </p>
+                    <div className="flex gap-3">
+                      <Botao retangular onClick={apagarTudo}>Sim, apagar</Botao>
+                      <Botao variante="contorno" retangular autoFocus onClick={() => setConfirmando(false)}>
+                        Cancelar
+                      </Botao>
+                    </div>
+                  </div>
+                )}
+                {apagou && (
+                  <p role="status" className="m-0 text-sm font-medium text-ui-ok">
+                    Pronto, apagamos tudo.
+                  </p>
+                )}
+              </section>
+            </Bloco>
+          </div>
+        </div>
+      </main>
+
+      <Footer />
+    </div>
+  );
+}

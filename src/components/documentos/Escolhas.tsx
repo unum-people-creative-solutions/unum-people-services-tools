@@ -18,8 +18,11 @@ interface EscolhaUnicaProps<V extends string | number> {
   opcoes: readonly Opcao<V>[];
   valor: V;
   onChange: (valor: V) => void;
-  /** `quadro` (padrão): botões lado a lado com a escolhida contornada. `segmentado`: uma barra, a escolhida cheia. */
-  estilo?: 'quadro' | 'segmentado';
+  /**
+   * `quadro` (padrão): botões lado a lado com a escolhida contornada. `segmentado`: uma barra, a escolhida cheia.
+   * `pilulas`: pílulas que quebram de linha, como as da `EscolhaMultipla`, mas uma só marcada.
+   */
+  estilo?: 'quadro' | 'segmentado' | 'pilulas';
 }
 
 /** Uma escolha entre poucas opções, em botões de rádio (ex.: "Válido por", "R$" ou "%"). */
@@ -38,8 +41,9 @@ export function EscolhaUnica<V extends string | number>({
       <legend className={legendaOculta ? 'sr-only' : legenda}>{titulo}</legend>
       <div
         className={clsx(
-          'grid gap-2',
-          estilo === 'segmentado' ? 'h-12 grid-cols-2 gap-0 overflow-hidden rounded-lg border border-ui-line-strong' : 'grid-cols-4',
+          estilo === 'pilulas' && 'flex flex-wrap gap-2',
+          estilo === 'segmentado' && 'grid h-12 grid-cols-2 overflow-hidden rounded-lg border border-ui-line-strong',
+          estilo === 'quadro' && 'grid grid-cols-4 gap-2',
         )}
       >
         {opcoes.map((opcao) => {
@@ -48,14 +52,19 @@ export function EscolhaUnica<V extends string | number>({
             <label
               key={opcao.valor}
               className={clsx(
-                'flex cursor-pointer items-center justify-center text-center text-sm font-semibold',
+                'flex cursor-pointer items-center justify-center text-center text-sm',
                 foco,
-                estilo === 'segmentado'
-                  ? clsx('min-h-12', marcada ? 'bg-ui-brand-blue text-white' : 'bg-ui-bg text-ui-ink')
-                  : clsx(
-                      'min-h-11 rounded-[10px]',
-                      marcada ? 'border-2 border-ui-brand-blue text-ui-brand-blue' : 'border border-ui-line text-ui-ink',
-                    ),
+                estilo === 'segmentado' && clsx('min-h-12 font-semibold', marcada ? 'bg-ui-brand-blue text-white' : 'bg-ui-bg text-ui-ink'),
+                estilo === 'quadro' &&
+                  clsx(
+                    'min-h-11 rounded-[10px] font-semibold',
+                    marcada ? 'border-2 border-ui-brand-blue text-ui-brand-blue' : 'border border-ui-line text-ui-ink',
+                  ),
+                estilo === 'pilulas' &&
+                  clsx(
+                    'min-h-11 rounded-full px-[13.5px]',
+                    marcada ? 'border-2 border-ui-brand-blue font-semibold text-ui-brand-blue' : 'border border-ui-line font-medium text-ui-ink',
+                  ),
               )}
             >
               <input
