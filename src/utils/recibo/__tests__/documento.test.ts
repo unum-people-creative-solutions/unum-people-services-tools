@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { NEGOCIO_PADRAO, type Negocio } from '@/utils/documentos/negocio';
 import { reciboPadrao, type Recibo } from '@/utils/recibo/armazenamento';
-import { nomeDoArquivoDoRecibo, oQueFalta, primeiroNome, resumoDoRecibo } from '@/utils/recibo/documento';
+import { primeiroNome } from '@/utils/documentos/documento';
+import { nomeDoArquivoDoRecibo, oQueFalta, resumoDoRecibo } from '@/utils/recibo/documento';
 import { dataPorExtenso } from '@/utils/recibo/extenso';
 
 const ANA: Negocio = {

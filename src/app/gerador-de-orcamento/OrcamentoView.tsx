@@ -29,9 +29,9 @@ import type { Desconto } from '../../utils/documentos/calculos';
 import type { Negocio } from '../../utils/documentos/negocio';
 import type { Orcamento } from '../../utils/orcamento/armazenamento';
 import { errosDoOrcamento, novoOrcamento, trocarNumero } from '../../utils/orcamento/regras';
+import { linkDoResumo } from '../../utils/documentos/documento';
 import {
   documentoDoOrcamento,
-  linkDoResumo,
   nomeDoArquivoDoOrcamento,
   oQueFalta,
   resumoDoOrcamento,

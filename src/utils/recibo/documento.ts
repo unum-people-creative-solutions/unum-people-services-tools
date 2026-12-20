@@ -3,17 +3,20 @@
 
 import { nomeDoArquivoDoDocumento } from '../documentos/arquivo';
 import { formatarData } from '../documentos/datas';
-import type { DocumentoParaPdf } from '../documentos/documento';
+import {
+  linhaDoDocumento,
+  linhaDoWhatsapp,
+  primeiroNome,
+  seTiver,
+  type DocumentoParaPdf,
+} from '../documentos/documento';
+import { ROTULOS_DAS_FORMAS } from '../documentos/formas';
 import type { Negocio } from '../documentos/negocio';
 import { formatarReais } from '../numeros';
-import { ROTULOS_DAS_FORMAS } from '../orcamento/armazenamento';
-import { linhaDoDocumento, linhaDoWhatsapp, primeiroNome, seTiver } from '../orcamento/documento';
 import type { Recibo } from './armazenamento';
 import type { Assinatura } from './assinatura';
 import { dataPorExtenso, valorPorExtenso } from './extenso';
 import { errosDoRecibo } from './regras';
-
-export { linkDoResumo, primeiroNome } from '../orcamento/documento';
 
 export const FALTA = {
   negocio: 'o nome do seu negócio',

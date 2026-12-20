@@ -7,8 +7,8 @@ import { apagarTexto, ehObjeto, gravarTexto, lerJson, lerTexto, textoOuVazio } f
 import { digitosDoDocumento, digitosDoTelefone } from '../documentos/campos';
 import { ehDataIso } from '../documentos/datas';
 import { CLIENTE_VAZIO, type Cliente } from '../documentos/partes';
+import { FORMAS_DE_PAGAMENTO, type FormaDePagamento } from '../documentos/formas';
 import { erroDoNumero, NUMERO_MAXIMO, VALOR_MAXIMO_EM_CENTAVOS } from '../documentos/validacao';
-import { FORMAS_DE_PAGAMENTO, type FormaDePagamento } from '../orcamento/armazenamento';
 
 export const CHAVE_DO_RECIBO = 'tools-recibo:v1';
 

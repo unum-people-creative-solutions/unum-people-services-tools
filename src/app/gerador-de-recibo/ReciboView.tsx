@@ -31,7 +31,8 @@ import { lerAtalhoDoOrcamento } from '../../utils/recibo/atalho';
 import { CHAVE_DO_ORCAMENTO } from '../../utils/orcamento/armazenamento';
 import type { Assinatura } from '../../utils/recibo/assinatura';
 import { errosDoRecibo, novoRecibo, trocarNumero } from '../../utils/recibo/regras';
-import { documentoDoRecibo, linkDoResumo, nomeDoArquivoDoRecibo, oQueFalta, resumoDoRecibo } from '../../utils/recibo/documento';
+import { linkDoResumo } from '../../utils/documentos/documento';
+import { documentoDoRecibo, nomeDoArquivoDoRecibo, oQueFalta, resumoDoRecibo } from '../../utils/recibo/documento';
 
 // O aparelho não muda sozinho durante a visita: não há o que assinar.
 const semAssinatura = () => () => undefined;

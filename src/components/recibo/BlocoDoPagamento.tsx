@@ -6,7 +6,7 @@ import { CampoDoDocumento } from '../documentos/CampoDoDocumento';
 import { EscolhaUnica } from '../documentos/Escolhas';
 import { formatarReais, lerNumero } from '../../utils/numeros';
 import { NUMERO_MAXIMO } from '../../utils/documentos/validacao';
-import { FORMAS_DE_PAGAMENTO, ROTULOS_DAS_FORMAS } from '../../utils/orcamento/armazenamento';
+import { FORMAS_DE_PAGAMENTO, ROTULOS_DAS_FORMAS } from '../../utils/documentos/formas';
 import { LIMITES_DO_RECIBO, type Recibo } from '../../utils/recibo/armazenamento';
 import { valorPorExtenso } from '../../utils/recibo/extenso';
 
