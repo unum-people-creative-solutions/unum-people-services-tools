@@ -132,7 +132,8 @@ describe('Os itens (S1 AC 6 a 8)', () => {
     expect(descricoes()).toHaveLength(49);
     expect(botao('Adicionar item')).toBeEnabled();
     expect(screen.queryByText('Até 50 itens por orçamento.')).not.toBeInTheDocument();
-  });
+    // `getByRole` do jsdom é lento com 50 itens na tela: com a suíte inteira em paralelo passava dos 5 s padrão.
+  }, 30000);
 
   it('[C16] "Remover item" no item 2 de 3 tira esse item, renumera os botões e recalcula os totais', () => {
     guardar(CHAVE_ORCAMENTO, {
