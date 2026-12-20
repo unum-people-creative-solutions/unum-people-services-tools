@@ -9,14 +9,19 @@ import { BlocoDoNegocio } from '../../components/documentos/BlocoDoNegocio';
 import { Bloco } from '../../components/ui/Bloco';
 import { BlocoDaAssinatura } from '../../components/recibo/BlocoDaAssinatura';
 import { BlocoDoPagamento } from '../../components/recibo/BlocoDoPagamento';
+import { AcoesDoPdf } from '../../components/documentos/AcoesDoPdf';
+import { useMedicao } from '../../hooks/useMedicao';
 import { useNegocio } from '../../hooks/useNegocio';
+import { usePdfPronto } from '../../hooks/usePdfPronto';
 import { useRecibo } from '../../hooks/useRecibo';
 import { hojeEmIso } from '../../utils/documentos/datas';
+import { tituloComNumero } from '../../utils/documentos/documento';
 import type { Cliente } from '../../utils/documentos/partes';
 import type { Negocio } from '../../utils/documentos/negocio';
 import type { Recibo } from '../../utils/recibo/armazenamento';
 import type { Assinatura } from '../../utils/recibo/assinatura';
 import { errosDoRecibo, novoRecibo, trocarNumero } from '../../utils/recibo/regras';
+import { documentoDoRecibo, linkDoResumo, nomeDoArquivoDoRecibo, oQueFalta, resumoDoRecibo } from '../../utils/recibo/documento';
 
 const ID_DA_AREA = 'seu-recibo';
 const AJUDA_DO_NEGOCIO = 'Fica guardado neste aparelho para os próximos recibos.';
@@ -38,8 +43,20 @@ export default function ReciboView() {
   const erros = React.useMemo(() => errosDoRecibo(dadosDoNegocio, dados), [dadosDoNegocio, dados]);
 
   // A assinatura desenhada só vive aqui, na memória da página (door 2). `quadro` troca o quadro por um vazio.
-  const [, setAssinatura] = React.useState<Assinatura | null>(null);
+  const [assinatura, setAssinatura] = React.useState<Assinatura | null>(null);
   const [quadro, setQuadro] = React.useState(0);
+
+  const { marcar } = useMedicao('recibo');
+
+  // O PDF: só com o recibo pronto, desenhado 600 ms depois da última mudança (assinar e "Limpar" contam).
+  const falta = React.useMemo(() => oQueFalta(dadosDoNegocio, dados), [dadosDoNegocio, dados]);
+  const pronto = falta.length === 0;
+  const documento = React.useMemo(
+    () => (pronto ? documentoDoRecibo(dadosDoNegocio, dados, assinatura) : null),
+    [pronto, dadosDoNegocio, dados, assinatura],
+  );
+  const pdf = usePdfPronto(documento, nomeDoArquivoDoRecibo(dados.numero, dados.pagador.nome));
+  const resumo = pronto ? resumoDoRecibo(dadosDoNegocio, dados) : '';
 
   // O erro de um campo só aparece depois que a pessoa sai dele com o valor errado; a partir daí acompanha a digitação.
   const [visiveis, setVisiveis] = React.useState<ReadonlySet<string>>(() => new Set());
@@ -138,6 +155,16 @@ export default function ReciboView() {
 
           <div className="flex min-w-0 flex-col gap-5">
             <Bloco id={ID_DA_AREA} titulo="Seu recibo">
+              {!pronto && (
+                <p className="m-0 text-sm leading-[1.45] text-ui-muted">Para gerar o PDF, falta: {falta.join(', ')}</p>
+              )}
+              <AcoesDoPdf
+                pdf={pdf}
+                titulo={tituloComNumero({ titulo: 'Recibo', numero: dados.numero })}
+                resumo={resumo}
+                linkDoResumo={pronto ? linkDoResumo(dados.pagador.telefone, resumo) : ''}
+                aoEnviar={() => marcar('baixou')}
+              />
               <section aria-label="Dados deste aparelho" className="flex flex-col gap-3">
                 <div className="flex flex-wrap gap-x-[22px] gap-y-1.5">
                   <Botao variante="link" className="!font-semibold !text-ui-brand-blue !no-underline" onClick={novo}>
