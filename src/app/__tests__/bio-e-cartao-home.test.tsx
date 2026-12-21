@@ -54,9 +54,17 @@ describe('bio-e-cartao: os dois cards na home (S1)', () => {
     );
   });
 
-  it('[C6] o aviso "Sem cadastro" segue na home, uma vez, e nenhum dos dois cards o diz', () => {
+  it('[C6] o aviso da home nomeia as duas exceções, a home não diz mais "não pedem cadastro" e nenhum dos dois cards diz "sem cadastro"', () => {
     render(<Home />);
-    expect(screen.getAllByText('Sem cadastro. O que você digita fica neste aparelho.')).toHaveLength(1);
+    expect(
+      screen.getAllByText(
+        'Sem cadastro, menos no Link na bio e no Cartão de visita, que pedem conta grátis. O que você digita fica neste aparelho.',
+      ),
+    ).toHaveLength(1);
+    expect(screen.queryByText(/n[ãa]o pedem cadastro/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Contas simples, explicadas passo a passo, para MEI, autônomos e pequenos negócios. Funcionam no celular.'),
+    ).toBeInTheDocument();
     for (const card of within(screen.getByRole('region', { name: GRUPO })).getAllByRole('link')) {
       expect(card.textContent).not.toMatch(/sem cadastro/i);
     }

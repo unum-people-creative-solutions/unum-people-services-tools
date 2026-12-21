@@ -139,7 +139,7 @@ export default function Home() {
               Ferramentas grátis para o seu negócio crescer.
             </p>
             <p className="m-0 text-sm leading-normal text-ui-muted-on-canvas">
-              Sem cadastro. O que você digita fica neste aparelho.
+              Sem cadastro, menos no Link na bio e no Cartão de visita, que pedem conta grátis. O que você digita fica neste aparelho.
             </p>
           </div>
         </section>
@@ -154,7 +154,7 @@ export default function Home() {
           <section className="flex flex-col gap-2.5 rounded-xl border border-ui-line bg-ui-bg p-5">
             <h2 className="m-0 text-base font-semibold">Feitas para quem toca o próprio negócio</h2>
             <p className="m-0 text-sm leading-[1.55] text-ui-muted">
-              Contas simples, explicadas passo a passo, para MEI, autônomos e pequenos negócios. Funcionam no celular e não pedem cadastro.
+              Contas simples, explicadas passo a passo, para MEI, autônomos e pequenos negócios. Funcionam no celular.
             </p>
           </section>
 
