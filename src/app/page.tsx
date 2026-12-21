@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { BarChart3, ChevronRight, CircleDollarSign, FileText, Mail, Megaphone, MessageCircle, QrCode, ReceiptText } from 'lucide-react';
+import { BarChart3, ChevronRight, CircleDollarSign, FileText, IdCard, Link2, Mail, Megaphone, MessageCircle, QrCode, ReceiptText } from 'lucide-react';
 import { Header } from '../components/Header';
 import { Footer } from '../components/Footer';
 import { ConviteDaHome, VisitaDaHome } from '../components/MedicaoDaHome';
@@ -9,7 +9,7 @@ import { ConviteDaHome, VisitaDaHome } from '../components/MedicaoDaHome';
 export const metadata: Metadata = {
   title: { absolute: 'Unum People Tools — ferramentas grátis para o seu negócio crescer' },
   description:
-    'Ferramentas grátis para MEI e pequenos negócios: QR code, link do WhatsApp, orçamento em PDF, recibo, quanto cobrar, se vale a pena anunciar e quais serviços compensam. Sem cadastro.',
+    'Ferramentas grátis para MEI e pequenos negócios: QR code, link do WhatsApp, link na bio, cartão de visita digital, quanto cobrar, se vale a pena anunciar e quais serviços compensam.',
 };
 
 type Cartao = { nome: string; frase: string; href: string; icone: typeof QrCode };
@@ -26,6 +26,21 @@ const venderNoWhatsapp: Cartao[] = [
     frase: 'Crie o link para o cliente te chamar com a mensagem já escrita. Grátis e não expira.',
     href: '/gerador-link-whatsapp',
     icone: MessageCircle,
+  },
+];
+
+const suaPaginaESeuCartao: Cartao[] = [
+  {
+    nome: 'Link na bio',
+    frase: 'Uma página com todos os seus links para pôr no Instagram. Grátis.',
+    href: '/link-na-bio',
+    icone: Link2,
+  },
+  {
+    nome: 'Cartão de visita digital',
+    frase: 'Seu contato num link e num QR code: o cliente salva no celular com um toque. Grátis.',
+    href: '/cartao-de-visita-digital',
+    icone: IdCard,
   },
 ];
 
@@ -124,13 +139,14 @@ export default function Home() {
               Ferramentas grátis para o seu negócio crescer.
             </p>
             <p className="m-0 text-sm leading-normal text-ui-muted-on-canvas">
-              Sem cadastro. O que você digita fica neste aparelho.
+              Sem cadastro, menos no Link na bio e no Cartão de visita, que pedem conta grátis. O que você digita fica neste aparelho.
             </p>
           </div>
         </section>
 
         <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-8 px-5 pb-2 pt-7 md:pt-10">
           <GrupoDeFerramentas id="g-whatsapp" titulo="Vender no WhatsApp" cartoes={venderNoWhatsapp} />
+          <GrupoDeFerramentas id="g-pagina" titulo="Sua página e seu cartão" cartoes={suaPaginaESeuCartao} />
           <GrupoDeFerramentas id="g-email" titulo="E-mail profissional" cartoes={emailProfissional} />
           <GrupoDeFerramentas id="g-contas" titulo="Contas do negócio" cartoes={contasDoNegocio} />
           <GrupoDeFerramentas id="g-orcamento" titulo="Orçamento e recibo" cartoes={orcamentoERecibo} />
@@ -138,7 +154,7 @@ export default function Home() {
           <section className="flex flex-col gap-2.5 rounded-xl border border-ui-line bg-ui-bg p-5">
             <h2 className="m-0 text-base font-semibold">Feitas para quem toca o próprio negócio</h2>
             <p className="m-0 text-sm leading-[1.55] text-ui-muted">
-              Contas simples, explicadas passo a passo, para MEI, autônomos e pequenos negócios. Funcionam no celular e não pedem cadastro.
+              Contas simples, explicadas passo a passo, para MEI, autônomos e pequenos negócios. Funcionam no celular.
             </p>
           </section>
 

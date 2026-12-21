@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({
 const FRASE = 'Monte sua assinatura com WhatsApp e redes e cole no Gmail ou no Outlook. Grátis.';
 
 describe('Home: Assinatura de e-mail (S4 AC 1)', () => {
-  it('[C81] o grupo "E-mail profissional" fica depois de "Vender no WhatsApp" e logo antes de "Contas do negócio", com um card só', () => {
+  it('[C81] o grupo "E-mail profissional" fica depois de "Vender no WhatsApp" e antes de "Contas do negócio", com um card só', () => {
     render(<Home />);
     const nomes = screen.getAllByRole('region').map((regiao) => regiao.getAttribute('aria-label') ?? regiao.querySelector('h2')?.textContent);
     const ordem = nomes.filter((nome) => ['Vender no WhatsApp', 'E-mail profissional', 'Contas do negócio'].includes(nome ?? ''));
@@ -22,10 +22,12 @@ describe('Home: Assinatura de e-mail (S4 AC 1)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'E-mail profissional' })).toBeInTheDocument();
     expect(within(grupo).getAllByRole('link')).toHaveLength(1);
 
-    // Logo antes: nenhum outro grupo entre os dois.
+    // Logo antes de "Contas do negócio"; entre "Vender no WhatsApp" e ele só está o grupo "Sua página e seu cartão".
     const whatsapp = screen.getByRole('region', { name: 'Vender no WhatsApp' });
+    const pagina = screen.getByRole('region', { name: 'Sua página e seu cartão' });
     const contas = screen.getByRole('region', { name: 'Contas do negócio' });
-    expect(whatsapp.nextElementSibling).toBe(grupo);
+    expect(whatsapp.nextElementSibling).toBe(pagina);
+    expect(pagina.nextElementSibling).toBe(grupo);
     expect(grupo.nextElementSibling).toBe(contas);
   });
 

@@ -11,7 +11,9 @@ export type Ferramenta =
   | 'link-whatsapp'
   | 'assinatura-email'
   | 'orcamento'
-  | 'recibo';
+  | 'recibo'
+  | 'link-na-bio'
+  | 'cartao-de-visita';
 export type EventoDeUso = 'visita' | 'comecou' | 'resultado' | 'convite' | 'guia' | 'planilha' | 'baixou';
 
 /** Única origem que a API de medição aceita (`TOOLS_ORIGENS` da Lambda de jornada). */

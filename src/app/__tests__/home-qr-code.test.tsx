@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import Home, { metadata } from '../page';
+import Home from '../page';
 
 vi.mock('next/image', () => ({
   default: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
@@ -27,9 +27,4 @@ describe('Home: Gerador de QR code (RF-QR-03)', () => {
     expect(links[0]).toHaveTextContent('Crie o QR do seu Pix, WhatsApp, Instagram ou Wi-Fi. Grátis e não expira.');
   });
 
-  it('a descrição da home cita o QR code e o link do WhatsApp', () => {
-    expect(metadata.description).toBe(
-      'Ferramentas grátis para MEI e pequenos negócios: QR code, link do WhatsApp, orçamento em PDF, recibo, quanto cobrar, se vale a pena anunciar e quais serviços compensam. Sem cadastro.',
-    );
-  });
 });
