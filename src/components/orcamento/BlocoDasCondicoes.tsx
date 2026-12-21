@@ -4,14 +4,8 @@ import { Bloco } from '../ui/Bloco';
 import { CampoDoDocumento } from '../documentos/CampoDoDocumento';
 import { EscolhaMultipla, EscolhaUnica } from '../documentos/Escolhas';
 import { dataDeValidade } from '../../utils/documentos/datas';
-import {
-  DIAS_DE_VALIDADE,
-  FORMAS_DE_PAGAMENTO,
-  MAXIMO_DO_NUMERO,
-  ROTULOS_DAS_FORMAS,
-  type FormaDePagamento,
-  type Orcamento,
-} from '../../utils/orcamento/armazenamento';
+import { FORMAS_DE_PAGAMENTO, ROTULOS_DAS_FORMAS, type FormaDePagamento } from '../../utils/documentos/formas';
+import { DIAS_DE_VALIDADE, MAXIMO_DO_NUMERO, type Orcamento } from '../../utils/orcamento/armazenamento';
 
 export const LIMITES_DAS_CONDICOES = { condicoes: 300, prazo: 200, observacoes: 500 } as const;
 

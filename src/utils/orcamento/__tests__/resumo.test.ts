@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { linkDoResumo, primeiroNome } from '@/utils/documentos/documento';
 import { NEGOCIO_PADRAO } from '@/utils/documentos/negocio';
 import { orcamentoPadrao, type Orcamento } from '@/utils/orcamento/armazenamento';
-import { linkDoResumo, nomeDoArquivoDoOrcamento, primeiroNome, resumoDoOrcamento } from '@/utils/orcamento/documento';
+import { nomeDoArquivoDoOrcamento, resumoDoOrcamento } from '@/utils/orcamento/documento';
 
 const MARIA: Orcamento = {
   ...orcamentoPadrao('2026-12-19'),

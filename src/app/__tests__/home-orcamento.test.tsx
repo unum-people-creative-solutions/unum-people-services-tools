@@ -12,11 +12,11 @@ vi.mock('next/navigation', () => ({
 const FRASE = 'Monte o orçamento e mande em PDF pelo WhatsApp. Grátis e sem cadastro.';
 
 describe('orcamento: a home (S4 AC 1 e 2)', () => {
-  it('[C97] o grupo "Orçamento e recibo" fica logo depois de "Contas do negócio", com um card só', () => {
+  it('[C97] o grupo "Orçamento e recibo" fica logo depois de "Contas do negócio", com 2 cards', () => {
     render(<Home />);
     const grupo = screen.getByRole('region', { name: 'Orçamento e recibo' });
     expect(screen.getByRole('heading', { level: 2, name: 'Orçamento e recibo' })).toBeInTheDocument();
-    expect(within(grupo).getAllByRole('link')).toHaveLength(1);
+    expect(within(grupo).getAllByRole('link')).toHaveLength(2);
 
     const contas = screen.getByRole('region', { name: 'Contas do negócio' });
     expect(contas.nextElementSibling).toBe(grupo);
@@ -35,7 +35,7 @@ describe('orcamento: a home (S4 AC 1 e 2)', () => {
 
   it('[C99] a descrição da home traz "orçamento em PDF" depois de "link do WhatsApp"', () => {
     expect(metadata.description).toBe(
-      'Ferramentas grátis para MEI e pequenos negócios: QR code, link do WhatsApp, orçamento em PDF, quanto cobrar, se vale a pena anunciar e quais serviços compensam. Sem cadastro.',
+      'Ferramentas grátis para MEI e pequenos negócios: QR code, link do WhatsApp, orçamento em PDF, recibo, quanto cobrar, se vale a pena anunciar e quais serviços compensam. Sem cadastro.',
     );
   });
 });

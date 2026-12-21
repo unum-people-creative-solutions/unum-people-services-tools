@@ -87,6 +87,25 @@ export function PreviaDoDocumento({ documento, rotulo, medir }: PreviaDoDocument
                 />
               );
             }
+            if (e.tipo === 'moldura') {
+              // O traço passa sobre a borda da caixa, como no PDF: a caixa da tela começa meia espessura antes.
+              return (
+                <span
+                  key={j}
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    boxSizing: 'border-box',
+                    left: emPorCento(e.x - e.espessura / 2, LARGURA_DA_PAGINA),
+                    top: emPorCento(e.y - e.espessura / 2, ALTURA_DA_PAGINA),
+                    width: emPorCento(e.largura + e.espessura, LARGURA_DA_PAGINA),
+                    height: emPorCento(e.altura + e.espessura, ALTURA_DA_PAGINA),
+                    border: `${pt(e.espessura)} solid ${e.cor}`,
+                    borderRadius: pt(e.raio),
+                  }}
+                />
+              );
+            }
             return (
               // eslint-disable-next-line @next/next/no-img-element -- é uma data URL do aparelho, o `next/image` não otimiza
               <img

@@ -18,7 +18,7 @@ describe('orcamento: a privacidade (S4 AC 8)', () => {
       ),
     ).toBeInTheDocument();
     expect(document.body.textContent).toContain(
-      'copia ou testa um link do WhatsApp, baixa ou compartilha um orçamento, copia uma assinatura de e-mail',
+      'copia ou testa um link do WhatsApp, baixa ou compartilha um orçamento ou um recibo, copia uma assinatura de e-mail',
     );
   });
 });
