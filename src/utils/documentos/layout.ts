@@ -4,7 +4,14 @@
 //
 // As coordenadas contam do canto de cima à esquerda, em pontos. O `y` de um texto é a linha de base.
 
-import { tituloComNumero, type DocumentoParaPdf, type ItemDoDocumento, type LinhaDosTotais } from './documento';
+import {
+  tituloComNumero,
+  type AssinaturaDoDocumento,
+  type DestaqueDoDocumento,
+  type DocumentoParaPdf,
+  type ItemDoDocumento,
+  type LinhaDosTotais,
+} from './documento';
 import { paraWinAnsi } from './winAnsi';
 
 /** A4 em pé. */
@@ -25,7 +32,9 @@ export const CORES = {
 export type Elemento =
   | { tipo: 'texto'; texto: string; x: number; y: number; tamanho: number; negrito: boolean; largura: number; cor: string }
   | { tipo: 'linha'; x1: number; y1: number; x2: number; y2: number; espessura: number; cor: string }
-  | { tipo: 'imagem'; x: number; y: number; largura: number; altura: number; dataUrl: string };
+  | { tipo: 'imagem'; x: number; y: number; largura: number; altura: number; dataUrl: string }
+  /** Um retângulo de cantos arredondados, só o contorno: o traço passa sobre a borda da caixa. */
+  | { tipo: 'moldura'; x: number; y: number; largura: number; altura: number; raio: number; espessura: number; cor: string };
 
 export interface Pagina {
   elementos: Elemento[];
@@ -46,6 +55,20 @@ const ALTURA_DO_RODAPE = 6 + 8 * 1.4;
 const LINHA_DO_RODAPE = ALTURA_DA_PAGINA - MARGEM - ALTURA_DO_RODAPE;
 /** Onde o conteúdo para, com folga antes do filete do rodapé. */
 const FIM_DO_CONTEUDO = LINHA_DO_RODAPE - 12;
+
+/** O parágrafo sem título (o "Recebi de..." do recibo) e o local e a data: 11 pt, como no protótipo. */
+const CORPO_DO_PARAGRAFO = 11;
+const LINHA_DO_PARAGRAFO = 11 * 1.6;
+const LINHA_DO_LOCAL = 11 * 1.4;
+/** A assinatura: a imagem cabe em 200 × 48 pt e passa 6 pt da linha, que tem 260 pt e fica 50 pt abaixo do topo. */
+const ASSINATURA_ALTURA_MAXIMA = 48;
+const ASSINATURA_LARGURA_MAXIMA = 200;
+const LARGURA_DA_LINHA_DA_ASSINATURA = 260;
+const ACIMA_DA_LINHA = 50;
+const IMAGEM_ABAIXO_DA_LINHA = 6;
+/** O documento de uma página só diminui o texto do fluxo de 5 em 5 %, até a metade, até ele caber. */
+const PASSO_DA_ESCALA = 0.05;
+const PASSOS_DA_ESCALA = 10;
 
 /** A linha de base de um texto numa linha de `altura` que começa em `topo` (a Helvetica sobe 0,905 e desce 0,212). */
 const base = (topo: number, tamanho: number, altura: number) => topo + (altura - 1.117 * tamanho) / 2 + 0.905 * tamanho;
@@ -123,7 +146,8 @@ function emWinAnsi(d: DocumentoParaPdf): DocumentoParaPdf {
     titulo: t(d.titulo),
     linhasDoCabecalho: d.linhasDoCabecalho.map(t),
     negocio: { ...d.negocio, nome: t(d.negocio.nome), linhas: d.negocio.linhas.map(t) },
-    cliente: { rotulo: t(d.cliente.rotulo), nome: t(d.cliente.nome), linhas: d.cliente.linhas.map(t) },
+    cliente: d.cliente && { rotulo: t(d.cliente.rotulo), nome: t(d.cliente.nome), linhas: d.cliente.linhas.map(t) },
+    destaque: d.destaque && { rotulo: t(d.destaque.rotulo), valor: t(d.destaque.valor) },
     itens: d.itens?.map((item) => ({
       descricao: t(item.descricao),
       quantidade: t(item.quantidade),
@@ -133,6 +157,12 @@ function emWinAnsi(d: DocumentoParaPdf): DocumentoParaPdf {
     totais: d.totais?.map((linha) => ({ ...linha, rotulo: t(linha.rotulo), valor: t(linha.valor) })),
     blocos: d.blocos.map((bloco) => ({ titulo: t(bloco.titulo), texto: t(bloco.texto) })),
     fraseFinal: t(d.fraseFinal),
+    assinatura: d.assinatura && {
+      ...d.assinatura,
+      localEData: t(d.assinatura.localEData),
+      nome: t(d.assinatura.nome),
+      linhas: d.assinatura.linhas.map(t),
+    },
   };
 }
 
@@ -194,15 +224,19 @@ export function montarPaginas(documentoOriginal: DocumentoParaPdf, medir: Medido
   const fimDoTopo = Math.max(MARGEM + alturaDoLogo, yDoNegocio, yDaDireita) + 14;
   topoDaPagina.push(filete(MARGEM, DIREITA, fimDoTopo, CORES.filete));
 
-  // 3: para quem é.
-  let y = fimDoTopo + 12;
-  const linhasDoCliente = quebrar(`${documento.cliente.rotulo}: ${documento.cliente.nome}`, LARGURA_UTIL, LARGURA_UTIL, CORPO, true, medir);
-  topoDaPagina.push(...linhasDeTexto(linhasDoCliente, MARGEM, y, CORPO, LINHA, true, CORES.tinta));
-  y += linhasDoCliente.length * LINHA + 2;
-  const dadosDoCliente = documento.cliente.linhas.flatMap((l) => quebrar(l, LARGURA_UTIL, LARGURA_UTIL, CORPO, false, medir));
-  topoDaPagina.push(...linhasDeTexto(dadosDoCliente, MARGEM, y, CORPO, LINHA, false, CORES.apagado));
-  y += dadosDoCliente.length * LINHA + 12;
-  topoDaPagina.push(filete(MARGEM, DIREITA, y, CORES.filete));
+  // 3: para quem é (o recibo não tem a seção).
+  let y = fimDoTopo;
+  const { cliente } = documento;
+  if (cliente) {
+    y += 12;
+    const linhasDoCliente = quebrar(`${cliente.rotulo}: ${cliente.nome}`, LARGURA_UTIL, LARGURA_UTIL, CORPO, true, medir);
+    topoDaPagina.push(...linhasDeTexto(linhasDoCliente, MARGEM, y, CORPO, LINHA, true, CORES.tinta));
+    y += linhasDoCliente.length * LINHA + 2;
+    const dadosDoCliente = cliente.linhas.flatMap((l) => quebrar(l, LARGURA_UTIL, LARGURA_UTIL, CORPO, false, medir));
+    topoDaPagina.push(...linhasDeTexto(dadosDoCliente, MARGEM, y, CORPO, LINHA, false, CORES.apagado));
+    y += dadosDoCliente.length * LINHA + 12;
+    topoDaPagina.push(filete(MARGEM, DIREITA, y, CORES.filete));
+  }
   const inicioDoFluxo = y;
 
   // 4: a tabela. As colunas de número têm a largura do protótipo, ou mais, se um valor não couber.
@@ -252,79 +286,170 @@ export function montarPaginas(documentoOriginal: DocumentoParaPdf, medir: Medido
     };
   };
 
-  // 5: os totais, numa caixa à direita.
-  const linhaDosTotais = (linha: LinhaDosTotais, primeira: boolean): Trecho => {
-    const esquerda = DIREITA - LARGURA_DOS_TOTAIS;
-    if (!linha.destaque) {
-      return {
-        antes: primeira ? 10 : 0,
-        altura: 3 + LINHA + 3,
-        desenhar: (topo) => {
-          const b = base(topo + 3, CORPO, LINHA);
-          return [
-            texto(linha.rotulo, esquerda + RECUO_DA_CELULA, b, CORPO, false, CORES.tinta),
-            aDireita(linha.valor, DIREITA - RECUO_DA_CELULA, b, CORPO, false, CORES.tinta),
-          ];
-        },
-      };
-    }
+  // 3a: o quadro do destaque, logo depois do cabeçalho: o rótulo à esquerda e o valor à direita, na mesma base.
+  const trechoDoDestaque = (destaque: DestaqueDoDocumento, s: number): Trecho => {
+    const recuoX = 12 * s;
+    const recuoY = 10 * s;
+    const linhaDoValor = 16 * 1.4 * s;
+    const altura = 1 + recuoY + linhaDoValor + recuoY + 1;
     return {
-      antes: primeira ? 10 : 3,
-      altura: 6 + 12 * 1.4 + 3,
+      antes: 18 * s,
+      altura,
       desenhar: (topo) => {
-        const b = base(topo + 6, 12, 12 * 1.4);
+        const b = base(topo + 1 + recuoY, 16 * s, linhaDoValor);
         return [
-          filete(esquerda, DIREITA, topo, CORES.tinta),
-          texto(linha.rotulo, esquerda + RECUO_DA_CELULA, b, 12, true, CORES.tinta),
-          aDireita(linha.valor, DIREITA - RECUO_DA_CELULA, b, 12, true, CORES.tinta),
+          { tipo: 'moldura', x: MARGEM + 0.5, y: topo + 0.5, largura: LARGURA_UTIL - 1, altura: altura - 1, raio: 6, espessura: 1, cor: CORES.tinta },
+          texto(destaque.rotulo, MARGEM + 1 + recuoX, b, CORPO * s, false, CORES.apagado),
+          aDireita(destaque.valor, DIREITA - 1 - recuoX, b, 16 * s, true, CORES.tinta),
         ];
       },
     };
   };
-  const totais = (documento.totais ?? []).map((linha, i) => linhaDosTotais(linha, i === 0));
 
-  // 6: pagamento, prazo e observações; cada linha é um trecho, para um texto comprido seguir na outra página.
-  const textos: Trecho[] = documento.blocos.flatMap((bloco, i) => {
-    const rotulo = `${bloco.titulo}:`;
-    const recuo = medir(rotulo, CORPO, true) + medir(' ', CORPO, false);
-    const linhas = quebrar(bloco.texto, LARGURA_UTIL - recuo, LARGURA_UTIL, CORPO, false, medir);
-    return linhas.map((linha, j) => ({
-      antes: j > 0 ? 0 : i === 0 ? 16 : 6,
-      altura: LINHA,
-      desenhar: (topo: number) => {
-        const b = base(topo, CORPO, LINHA);
-        if (j > 0) return linha === '' ? [] : [texto(linha, MARGEM, b, CORPO, false, CORES.tinta)];
-        return [texto(rotulo, MARGEM, b, CORPO, true, CORES.tinta), ...(linha === '' ? [] : [texto(linha, MARGEM + recuo, b, CORPO, false, CORES.tinta)])];
+  // 8: o local e a data à direita, e a assinatura centrada: a imagem sobre a linha, e embaixo o nome e as linhas.
+  const trechosDaAssinatura = (assinatura: AssinaturaDoDocumento, s: number): Trecho[] => {
+    const tamanhoDoLocal = CORPO_DO_PARAGRAFO * s;
+    const alturaDoLocal = LINHA_DO_LOCAL * s;
+    const linhasDoLocal = quebrar(assinatura.localEData, LARGURA_UTIL, LARGURA_UTIL, tamanhoDoLocal, false, medir);
+    const local: Trecho = {
+      antes: 26 * s,
+      altura: linhasDoLocal.length * alturaDoLocal,
+      desenhar: (topo) =>
+        linhasDoLocal.flatMap((l, i) =>
+          l === '' ? [] : [aDireita(l, DIREITA, base(topo + i * alturaDoLocal, tamanhoDoLocal, alturaDoLocal), tamanhoDoLocal, false, CORES.tinta)],
+        ),
+    };
+
+    const centro = LARGURA_DA_PAGINA / 2;
+    const tamanho = CORPO * s;
+    const altura = LINHA * s;
+    const largura = LARGURA_DA_LINHA_DA_ASSINATURA;
+    const embaixo = [
+      ...quebrar(assinatura.nome, largura, largura, tamanho, true, medir).map((l) => ({ l, negrito: true })),
+      ...assinatura.linhas.flatMap((linha) => quebrar(linha, largura, largura, tamanho, false, medir).map((l) => ({ l, negrito: false }))),
+    ].filter(({ l }) => l !== '');
+    const acima = ACIMA_DA_LINHA * s;
+    const assinada: Trecho = {
+      antes: 18 * s,
+      altura: acima + 4 * s + embaixo.length * altura,
+      desenhar: (topo) => {
+        const yDaLinha = topo + acima;
+        const elementos: Elemento[] = [];
+        const { imagem } = assinatura;
+        if (imagem) {
+          const escala = Math.min((ASSINATURA_ALTURA_MAXIMA * s) / imagem.altura, (ASSINATURA_LARGURA_MAXIMA * s) / imagem.largura);
+          const l = imagem.largura * escala;
+          const a = imagem.altura * escala;
+          elementos.push({ tipo: 'imagem', x: centro - l / 2, y: yDaLinha + IMAGEM_ABAIXO_DA_LINHA * s - a, largura: l, altura: a, dataUrl: imagem.dataUrl });
+        }
+        elementos.push({ tipo: 'linha', x1: centro - largura / 2, y1: yDaLinha, x2: centro + largura / 2, y2: yDaLinha, espessura: 1, cor: CORES.tinta });
+        embaixo.forEach(({ l, negrito }, i) => {
+          const b = base(yDaLinha + 4 * s + i * altura, tamanho, altura);
+          elementos.push(texto(l, centro - medir(l, tamanho, negrito) / 2, b, tamanho, negrito, CORES.apagado));
+        });
+        return elementos;
       },
-    }));
-  });
-
-  // 7: a frase final.
-  const linhasDaFrase = quebrar(documento.fraseFinal, LARGURA_UTIL, LARGURA_UTIL, CORPO, true, medir);
-  const frase: Trecho = {
-    antes: 18,
-    altura: linhasDaFrase.length * LINHA,
-    desenhar: (topo) => linhasDeTexto(linhasDaFrase, MARGEM, topo, CORPO, LINHA, true, CORES.tinta),
+    };
+    return [local, assinada];
   };
 
-  // A ordem dos trechos, com o que vai junto: o cabeçalho da tabela com a primeira linha, e a última linha com o
-  // que vem depois dela (os totais e, se cabem numa página, os textos e a frase), para nenhuma página ficar sem
-  // a tabela e o fecho nunca ficar sozinho.
-  const fecho = [...totais, ...textos, frase];
-  const espacoDaPagina = FIM_DO_CONTEUDO - MARGEM - cabecalhoDaTabela.altura;
-  const linhas = itens.map(linhaDaTabela);
-  let trechos: Trecho[];
-  if (linhas.length === 0) {
-    trechos = fecho;
-  } else {
+  // Os trechos do fluxo, com o texto do fecho na escala `s` (1 é o tamanho do protótipo; a tabela e os totais não mudam).
+  const trechosNaEscala = (s: number): Trecho[] => {
+    // 5: os totais, numa caixa à direita.
+    const linhaDosTotais = (linha: LinhaDosTotais, primeira: boolean): Trecho => {
+      const esquerda = DIREITA - LARGURA_DOS_TOTAIS;
+      if (!linha.destaque) {
+        return {
+          antes: primeira ? 10 : 0,
+          altura: 3 + LINHA + 3,
+          desenhar: (topo) => {
+            const b = base(topo + 3, CORPO, LINHA);
+            return [
+              texto(linha.rotulo, esquerda + RECUO_DA_CELULA, b, CORPO, false, CORES.tinta),
+              aDireita(linha.valor, DIREITA - RECUO_DA_CELULA, b, CORPO, false, CORES.tinta),
+            ];
+          },
+        };
+      }
+      return {
+        antes: primeira ? 10 : 3,
+        altura: 6 + 12 * 1.4 + 3,
+        desenhar: (topo) => {
+          const b = base(topo + 6, 12, 12 * 1.4);
+          return [
+            filete(esquerda, DIREITA, topo, CORES.tinta),
+            texto(linha.rotulo, esquerda + RECUO_DA_CELULA, b, 12, true, CORES.tinta),
+            aDireita(linha.valor, DIREITA - RECUO_DA_CELULA, b, 12, true, CORES.tinta),
+          ];
+        },
+      };
+    };
+    const totais = (documento.totais ?? []).map((linha, i) => linhaDosTotais(linha, i === 0));
+
+    // 6: pagamento, prazo e observações; cada linha é um trecho, para um texto comprido seguir na outra página. O
+    // bloco sem título é um parágrafo só com o texto, maior e mais espaçado.
+    const textos: Trecho[] = documento.blocos.flatMap((bloco, i) => {
+      if (bloco.titulo === '') {
+        const tamanho = CORPO_DO_PARAGRAFO * s;
+        const altura = LINHA_DO_PARAGRAFO * s;
+        return quebrar(bloco.texto, LARGURA_UTIL, LARGURA_UTIL, tamanho, false, medir).map((linha, j) => ({
+          antes: j > 0 ? 0 : 18 * s,
+          altura,
+          desenhar: (topo: number) => (linha === '' ? [] : [texto(linha, MARGEM, base(topo, tamanho, altura), tamanho, false, CORES.tinta)]),
+        }));
+      }
+      const tamanho = CORPO * s;
+      const altura = LINHA * s;
+      const rotulo = `${bloco.titulo}:`;
+      const recuo = medir(rotulo, tamanho, true) + medir(' ', tamanho, false);
+      const linhas = quebrar(bloco.texto, LARGURA_UTIL - recuo, LARGURA_UTIL, tamanho, false, medir);
+      const primeiroDosTextos = i === 0 || documento.blocos[i - 1].titulo === '';
+      return linhas.map((linha, j) => ({
+        antes: (j > 0 ? 0 : primeiroDosTextos ? 16 : 6) * s,
+        altura,
+        desenhar: (topo: number) => {
+          const b = base(topo, tamanho, altura);
+          if (j > 0) return linha === '' ? [] : [texto(linha, MARGEM, b, tamanho, false, CORES.tinta)];
+          return [texto(rotulo, MARGEM, b, tamanho, true, CORES.tinta), ...(linha === '' ? [] : [texto(linha, MARGEM + recuo, b, tamanho, false, CORES.tinta)])];
+        },
+      }));
+    });
+
+    // 7: a frase final.
+    const tamanhoDaFrase = CORPO * s;
+    const alturaDaFrase = LINHA * s;
+    const linhasDaFrase = quebrar(documento.fraseFinal, LARGURA_UTIL, LARGURA_UTIL, tamanhoDaFrase, true, medir);
+    const frase: Trecho = {
+      antes: 18 * s,
+      altura: linhasDaFrase.length * alturaDaFrase,
+      desenhar: (topo) => linhasDeTexto(linhasDaFrase, MARGEM, topo, tamanhoDaFrase, alturaDaFrase, true, CORES.tinta),
+    };
+
+    // A ordem dos trechos, com o que vai junto: o cabeçalho da tabela com a primeira linha, e a última linha com o
+    // que vem depois dela (os totais e, se cabem numa página, os textos e a frase), para nenhuma página ficar sem
+    // a tabela e o fecho nunca ficar sozinho.
+    const fecho = [...totais, ...textos, frase, ...(documento.assinatura ? trechosDaAssinatura(documento.assinatura, s) : [])];
+    const espacoDaPagina = FIM_DO_CONTEUDO - MARGEM - cabecalhoDaTabela.altura;
+    const linhas = itens.map(linhaDaTabela);
+    const destaque = documento.destaque ? [trechoDoDestaque(documento.destaque, s)] : [];
+    if (linhas.length === 0) return [...destaque, ...fecho];
     const ultima = linhas[linhas.length - 1];
     const comAUltima = alturaDe([{ ...ultima, antes: 0 }, ...fecho]) <= espacoDaPagina ? [ultima, ...fecho] : [ultima, ...totais];
     const depois = fecho.slice(comAUltima.length - 1);
     const meio = linhas.slice(1, -1);
-    trechos =
-      linhas.length === 1
+    return [
+      ...destaque,
+      ...(linhas.length === 1
         ? [juntar([cabecalhoDaTabela, ...comAUltima]), ...depois]
-        : [juntar([cabecalhoDaTabela, linhas[0]]), ...meio, juntar(comAUltima), ...depois];
+        : [juntar([cabecalhoDaTabela, linhas[0]]), ...meio, juntar(comAUltima), ...depois]),
+    ];
+  };
+
+  // O documento assinado é de uma página só: o texto do fecho diminui até o fluxo caber nela.
+  const ocupa = (trechos: Trecho[]) => (trechos.length === 0 ? 0 : trechos[0].antes + alturaDe(trechos));
+  let trechos = trechosNaEscala(1);
+  for (let passo = 1; documento.assinatura && passo <= PASSOS_DA_ESCALA && ocupa(trechos) > FIM_DO_CONTEUDO - inicioDoFluxo; passo++) {
+    trechos = trechosNaEscala(1 - passo * PASSO_DA_ESCALA);
   }
 
   // O fluxo: cada trecho vai na página de agora, ou abre a seguinte se não cabe.

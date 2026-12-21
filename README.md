@@ -43,6 +43,22 @@ O ecossistema de ferramentas da **Unum People** foi projetado para eliminar o "a
 - **Medição:** ferramenta `link-whatsapp`; `baixou` = copiou, compartilhou, testou ou baixou o QR.
 - **Caminho:** `/gerador-link-whatsapp`
 
+### 6. Gerador de orçamento
+- **O que faz:** monta o orçamento com os dados do negócio (e o logo), o cliente, os itens, o desconto, o total, a validade, as formas e as condições de pagamento. Baixa em PDF, compartilha o PDF onde o navegador deixa e manda um resumo pelo WhatsApp.
+- **Destaque:** a prévia tem o mesmo layout do PDF, que é desenhado no navegador com `pdf-lib`. Um atalho traz o serviço e o preço calculados no Simulador de Precificação (`pricing_data`, só lida).
+- **Guardar:** o negócio fica em `tools-negocio:v1` (o mesmo do recibo) e o orçamento em `tools-orcamento:v1`, no `localStorage`, e há um botão para apagar tudo deste aparelho.
+- **Código:** `src/utils/documentos/` e `src/components/documentos/` (comuns com o recibo), `src/utils/orcamento/`, `src/components/orcamento/`, `src/app/gerador-de-orcamento/`.
+- **Medição:** ferramenta `orcamento`; `baixou` = compartilhou, baixou o PDF ou mandou o resumo.
+- **Caminho:** `/gerador-de-orcamento`
+
+### 7. Gerador de recibo
+- **O que faz:** monta o recibo de pagamento com o valor por extenso automático, quem pagou (CPF ou CNPJ), o que foi pago, a forma de pagamento e a assinatura desenhada com o dedo. Baixa em PDF de uma página, compartilha o PDF onde o navegador deixa e manda um resumo pelo WhatsApp.
+- **Destaque:** a prévia tem o mesmo layout do PDF. Um atalho traz o cliente, o total e os itens do último orçamento (`tools-orcamento:v1`, só lida).
+- **Guardar:** o negócio fica em `tools-negocio:v1` (o mesmo do orçamento) e o recibo em `tools-recibo:v1`, no `localStorage`; a assinatura não é guardada. Há um botão para apagar tudo deste aparelho.
+- **Código:** `src/utils/documentos/` e `src/components/documentos/` (comuns com o orçamento), `src/utils/recibo/`, `src/components/recibo/`, `src/app/gerador-de-recibo/`.
+- **Medição:** ferramenta `recibo`; `baixou` = compartilhou, baixou o PDF ou mandou o resumo.
+- **Caminho:** `/gerador-de-recibo`
+
 ## 🛠️ Stack Técnica
 
 - **Framework:** [Next.js](https://nextjs.org) (App Router)
@@ -51,6 +67,7 @@ O ecossistema de ferramentas da **Unum People** foi projetado para eliminar o "a
 - **Ícones:** Lucide React
 - **Gráficos:** Recharts
 - **QR code:** `qrcode` (só a matriz; o desenho em SVG e canvas é nosso)
+- **PDF do orçamento e do recibo:** `pdf-lib`
 - **Testes:** Vitest + React Testing Library
 
 ## 📦 Desenvolvimento

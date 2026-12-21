@@ -3,14 +3,21 @@
 
 import { nomeDoArquivoDoDocumento } from '../documentos/arquivo';
 import { calcularTotais, totalDaLinha } from '../documentos/calculos';
-import { formatarDocumento, formatarWhatsapp } from '../documentos/campos';
 import { dataDeValidade, formatarData } from '../documentos/datas';
-import type { BlocoDeTexto, DocumentoParaPdf, LinhaDosTotais } from '../documentos/documento';
+import {
+  linhaDoDocumento,
+  linhaDoWhatsapp,
+  primeiroNome,
+  seTiver,
+  type BlocoDeTexto,
+  type DocumentoParaPdf,
+  type LinhaDosTotais,
+} from '../documentos/documento';
+import { FORMAS_DE_PAGAMENTO, ROTULOS_DAS_FORMAS } from '../documentos/formas';
 import type { Negocio } from '../documentos/negocio';
 import type { Item } from '../documentos/partes';
 import { formatarNumero, formatarReais } from '../numeros';
-import { linkDoWhatsapp, normalizarCelular } from '../whatsapp';
-import { FORMAS_DE_PAGAMENTO, ROTULOS_DAS_FORMAS, type Orcamento } from './armazenamento';
+import type { Orcamento } from './armazenamento';
 import { errosDoOrcamento } from './regras';
 
 export const FALTA = {
@@ -44,15 +51,6 @@ export function oQueFalta(negocio: Negocio, orcamento: Orcamento): string[] {
 }
 
 const reais = (centavos: number) => formatarReais(centavos / 100);
-
-/** "CNPJ 12.345.678/0001-90" ou "CPF 123.456.789-09"; nada se os dígitos não formam nenhum dos dois. */
-function linhaDoDocumento(digitos: string): string[] {
-  if (digitos.length === 11) return [`CPF ${formatarDocumento(digitos)}`];
-  if (digitos.length === 14) return [`CNPJ ${formatarDocumento(digitos)}`];
-  return [];
-}
-const linhaDoWhatsapp = (digitos: string) => (digitos ? [`WhatsApp ${formatarWhatsapp(digitos)}`] : []);
-const seTiver = (texto: string) => (texto.trim() ? [texto.trim()] : []);
 
 /** O orçamento no formato do PDF (door 4 e door 5), com o texto como ele sai na página. */
 export function documentoDoOrcamento(negocio: Negocio, orcamento: Orcamento): DocumentoParaPdf {
@@ -114,9 +112,6 @@ export function documentoDoOrcamento(negocio: Negocio, orcamento: Orcamento): Do
 /** `orcamento-12-maria-jose-souza.pdf` (S2 AC 6). */
 export const nomeDoArquivoDoOrcamento = (numero: number, cliente: string) => nomeDoArquivoDoDocumento('orcamento', numero, cliente);
 
-/** A primeira palavra do nome, sem os espaços das pontas. */
-export const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0] ?? '';
-
 /** As 4 linhas do resumo do WhatsApp (S2 AC 9). */
 export function resumoDoOrcamento(negocio: Negocio, orcamento: Orcamento): string {
   const { total } = calcularTotais(orcamento.itens, orcamento.desconto);
@@ -126,10 +121,4 @@ export function resumoDoOrcamento(negocio: Negocio, orcamento: Orcamento): strin
     `Válido até ${dataDeValidade(orcamento.emissao, orcamento.validadeDias)}.`,
     'Para aprovar, é só responder esta mensagem.',
   ].join('\n');
-}
-
-/** O link do resumo: para o WhatsApp do cliente, ou, sem ele, para a pessoa escolher a conversa. */
-export function linkDoResumo(telefoneDoCliente: string, mensagem: string): string {
-  const nacional = normalizarCelular(telefoneDoCliente);
-  return nacional ? linkDoWhatsapp(nacional, mensagem) : `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
 }

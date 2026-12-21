@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { BarChart3, ChevronRight, CircleDollarSign, FileText, Mail, Megaphone, MessageCircle, QrCode } from 'lucide-react';
+import { BarChart3, ChevronRight, CircleDollarSign, FileText, Mail, Megaphone, MessageCircle, QrCode, ReceiptText } from 'lucide-react';
 import { Header } from '../components/Header';
 import { Footer } from '../components/Footer';
 import { ConviteDaHome, VisitaDaHome } from '../components/MedicaoDaHome';
@@ -9,7 +9,7 @@ import { ConviteDaHome, VisitaDaHome } from '../components/MedicaoDaHome';
 export const metadata: Metadata = {
   title: { absolute: 'Unum People Tools — ferramentas grátis para o seu negócio crescer' },
   description:
-    'Ferramentas grátis para MEI e pequenos negócios: QR code, link do WhatsApp, orçamento em PDF, quanto cobrar, se vale a pena anunciar e quais serviços compensam. Sem cadastro.',
+    'Ferramentas grátis para MEI e pequenos negócios: QR code, link do WhatsApp, orçamento em PDF, recibo, quanto cobrar, se vale a pena anunciar e quais serviços compensam. Sem cadastro.',
 };
 
 type Cartao = { nome: string; frase: string; href: string; icone: typeof QrCode };
@@ -65,6 +65,12 @@ const orcamentoERecibo: Cartao[] = [
     frase: 'Monte o orçamento e mande em PDF pelo WhatsApp. Grátis e sem cadastro.',
     href: '/gerador-de-orcamento',
     icone: FileText,
+  },
+  {
+    nome: 'Gerador de recibo',
+    frase: 'Faça o recibo com o valor por extenso e mande em PDF pelo WhatsApp. Grátis e sem cadastro.',
+    href: '/gerador-de-recibo',
+    icone: ReceiptText,
   },
 ];
 
