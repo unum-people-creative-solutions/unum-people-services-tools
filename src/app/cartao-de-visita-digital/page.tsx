@@ -17,6 +17,7 @@ export default function Page() {
           'Seu nome, sua profissão, telefone, WhatsApp, e-mail e site num link e num QR code. Quem recebe salva você nos contatos com um toque.',
         botaoCriar: 'Criar meu cartão grátis',
         campanha: 'cartao-de-visita',
+        ferramenta: 'cartao-de-visita',
         imagem: { src: '/exemplos/exemplo-cartao.png', alt: 'Exemplo de cartão de visita digital no celular' },
         passos: [
           'Crie sua conta grátis e escolha o endereço.',

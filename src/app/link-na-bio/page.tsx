@@ -17,6 +17,7 @@ export default function Page() {
           'Uma página com tudo o que o cliente precisa: WhatsApp, Pix, endereço, redes e o seu cartão de visita. Num link só, para pôr no Instagram.',
         botaoCriar: 'Criar minha página grátis',
         campanha: 'link-na-bio',
+        ferramenta: 'link-na-bio',
         imagem: { src: '/exemplos/exemplo-links.png', alt: 'Exemplo de página de links no celular' },
         passos: [
           'Crie sua conta grátis e escolha o endereço: unumbio.app/seunome.',

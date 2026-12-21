@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useMedicao, type Ferramenta } from '../../hooks/useMedicao';
 import Image from 'next/image';
 import { Header } from '../Header';
 import { Footer } from '../Footer';
@@ -28,6 +29,8 @@ export interface ConteudoDaPaginaDoBio {
   botaoCriar: string;
   /** `utm_campaign` dos dois botões. */
   campanha: string;
+  /** A ferramenta da medição de uso. */
+  ferramenta: Extract<Ferramenta, 'link-na-bio' | 'cartao-de-visita'>;
   imagem: { src: string; alt: string };
   passos: string[];
   perguntas: { pergunta: string; resposta: string }[];
@@ -41,7 +44,18 @@ const botaoPrincipal = `${botaoBase} bg-ui-brand-blue text-white hover:bg-ui-bra
 const botaoContorno = `${botaoBase} border-[1.5px] border-ui-brand-blue bg-ui-bg text-ui-brand-blue hover:border-ui-brand-purple hover:text-ui-brand-purple`;
 
 export function PaginaDoBio({ conteudo }: { conteudo: ConteudoDaPaginaDoBio }) {
-  const { titulo, frase, botaoCriar, campanha, imagem, passos, perguntas, outraPagina } = conteudo;
+  const { titulo, frase, botaoCriar, campanha, ferramenta, imagem, passos, perguntas, outraPagina } = conteudo;
+  const { marcar } = useMedicao(ferramenta);
+
+  React.useEffect(() => {
+    marcar('visita');
+  }, [marcar]);
+
+  // Um convite por carregamento (o `useMedicao` descarta o repetido): clique esquerdo ou do meio.
+  const convidou = () => marcar('convite');
+  const convidouComOMeio = (e: React.MouseEvent) => {
+    if (e.button === 1) marcar('convite');
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-ui-surface text-ui-ink">
@@ -55,10 +69,20 @@ export function PaginaDoBio({ conteudo }: { conteudo: ConteudoDaPaginaDoBio }) {
             </h1>
             <p className="m-0 text-base leading-normal text-ui-muted">{frase}</p>
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <a href={enderecoDoBio('criar', campanha)} className={botaoPrincipal}>
+              <a
+                href={enderecoDoBio('criar', campanha)}
+                onClick={convidou}
+                onAuxClick={convidouComOMeio}
+                className={botaoPrincipal}
+              >
                 {botaoCriar}
               </a>
-              <a href={enderecoDoBio('painel', campanha)} className={botaoContorno}>
+              <a
+                href={enderecoDoBio('painel', campanha)}
+                onClick={convidou}
+                onAuxClick={convidouComOMeio}
+                className={botaoContorno}
+              >
                 Já tenho conta na Unum
               </a>
             </div>
