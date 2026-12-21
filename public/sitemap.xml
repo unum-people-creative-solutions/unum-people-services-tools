@@ -55,6 +55,18 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://tools.unumpeople.com.br/link-na-bio</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://tools.unumpeople.com.br/cartao-de-visita-digital</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://tools.unumpeople.com.br/privacidade</loc>
     <lastmod>2026-11-23</lastmod>
     <changefreq>yearly</changefreq>

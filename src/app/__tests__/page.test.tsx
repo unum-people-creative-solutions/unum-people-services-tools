@@ -14,7 +14,11 @@ describe('Home', () => {
     render(<Home />);
     expect(screen.getByRole('heading', { level: 1, name: 'Unum People Tools' })).toBeInTheDocument();
     expect(screen.getByText('Ferramentas grátis para o seu negócio crescer.')).toBeInTheDocument();
-    expect(screen.getByText('Sem cadastro. O que você digita fica neste aparelho.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Sem cadastro, menos no Link na bio e no Cartão de visita, que pedem conta grátis. O que você digita fica neste aparelho.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('lista, em "Contas do negócio", as três ferramentas na ordem, com frase e destino (RF-F2-09)', () => {
@@ -52,9 +56,7 @@ describe('Home', () => {
     render(<Home />);
     expect(screen.getByRole('heading', { level: 2, name: 'Feitas para quem toca o próprio negócio' })).toBeInTheDocument();
     expect(
-      screen.getByText(
-        'Contas simples, explicadas passo a passo, para MEI, autônomos e pequenos negócios. Funcionam no celular e não pedem cadastro.',
-      ),
+      screen.getByText('Contas simples, explicadas passo a passo, para MEI, autônomos e pequenos negócios. Funcionam no celular.'),
     ).toBeInTheDocument();
   });
 
@@ -86,7 +88,7 @@ describe('Home: metadados (RF-F2-12)', () => {
       absolute: 'Unum People Tools — ferramentas grátis para o seu negócio crescer',
     });
     expect(metadata.description).toBe(
-      'Ferramentas grátis para MEI e pequenos negócios: QR code, link do WhatsApp, orçamento em PDF, recibo, quanto cobrar, se vale a pena anunciar e quais serviços compensam. Sem cadastro.',
+      'Ferramentas grátis para MEI e pequenos negócios: QR code, link do WhatsApp, link na bio, cartão de visita digital, quanto cobrar, se vale a pena anunciar e quais serviços compensam.',
     );
   });
 });
