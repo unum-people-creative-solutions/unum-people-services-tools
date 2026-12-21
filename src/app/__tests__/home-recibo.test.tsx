@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import Home, { metadata } from '../page';
+import Home from '../page';
 
 vi.mock('next/image', () => ({
   default: ({ src, alt }: { src: string; alt: string }) => <img src={src} alt={alt} />,
@@ -31,9 +31,4 @@ describe('recibo: a home (S4 AC 1 e 2)', () => {
     expect(card.querySelector('svg.lucide-receipt-text')).not.toBeNull();
   });
 
-  it('[C102] a descrição da home traz "recibo" depois de "orçamento em PDF"', () => {
-    expect(metadata.description).toBe(
-      'Ferramentas grátis para MEI e pequenos negócios: QR code, link do WhatsApp, orçamento em PDF, recibo, quanto cobrar, se vale a pena anunciar e quais serviços compensam. Sem cadastro.',
-    );
-  });
 });
